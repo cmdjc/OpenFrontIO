@@ -220,6 +220,9 @@ export enum UnitType {
   MIRVWarhead = "MIRV Warhead",
   Train = "Train",
   Factory = "Factory",
+  Destroyer = "Destroyer",
+  Battleship = "Battleship",
+  Artillery = "Artillery",
 }
 
 export enum TrainType {
@@ -235,11 +238,22 @@ export const Nukes = unitTypeGroup([
   UnitType.MIRV,
 ] as const);
 
+// Every ship class. Use this wherever the code means "any warship"; plain
+// UnitType.Warship means that class only.
+export const Warships = unitTypeGroup([
+  UnitType.Warship,
+  UnitType.Destroyer,
+  UnitType.Battleship,
+  UnitType.Artillery,
+] as const);
+
+export type WarshipType = (typeof Warships.types)[number];
+
 export const BuildableAttacks = unitTypeGroup([
   UnitType.AtomBomb,
   UnitType.HydrogenBomb,
   UnitType.MIRV,
-  UnitType.Warship,
+  ...Warships.types,
 ] as const);
 
 export const Structures = unitTypeGroup([

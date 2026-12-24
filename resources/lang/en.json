@@ -220,9 +220,12 @@
   },
   "build_menu": {
     "desc": {
+      "artillery": "Shells enemy buildings from far away. Cannot fight ships",
       "atom_bomb": "Small explosion",
+      "battleship": "Heavy, long-range ship that beats Warships",
       "city": "Increases max population",
       "defense_post": "Increases defenses of nearby borders",
+      "destroyer": "Fast, cheap ship. Strong against Battleships and Artillery",
       "factory": "Creates railroads and spawns trains",
       "hydrogen_bomb": "Large explosion",
       "mirv": "Huge explosion, only targets selected player",
@@ -4139,10 +4142,13 @@
     "title": "Tutorial"
   },
   "unit_type": {
+    "artillery": "Artillery",
     "atom_bomb": "Atom Bomb",
+    "battleship": "Battleship",
     "boat": "Boat",
     "city": "City",
     "defense_post": "Defense Post",
+    "destroyer": "Destroyer",
     "factory": "Factory",
     "hydrogen_bomb": "Hydrogen Bomb",
     "mirv": "MIRV",

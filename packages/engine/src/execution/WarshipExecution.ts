@@ -1,5 +1,9 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  UnitType,
+  Warships,
+  WarshipType,
+} from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
   zFinite,
@@ -47,7 +51,10 @@ export class WarshipExecution implements Execution {
   private lastEmittedCombat = false;
 
   constructor(
-    private input: (UnitParams<UnitType.Warship> & OwnerComp) | Unit,
+    private input:
+      // shipType is the class to build; a Warship when omitted.
+      | (UnitParams<UnitType.Warship> & OwnerComp & { shipType?: WarshipType })
+      | Unit,
   ) {}
 
   init(mg: Game, ticks: number): void {
@@ -57,21 +64,15 @@ export class WarshipExecution implements Execution {
     if (isUnit(this.input)) {
       this.warship = this.input;
     } else {
-      const spawn = this.input.owner.canBuild(
-        UnitType.Warship,
-        this.input.patrolTile,
-      );
+      const shipType = this.input.shipType ?? UnitType.Warship;
+      const spawn = this.input.owner.canBuild(shipType, this.input.patrolTile);
       if (spawn === false) {
         console.warn(
           `Failed to spawn warship for ${this.input.owner.name()} at ${this.input.patrolTile}`,
         );
         return;
       }
-      this.warship = this.input.owner.buildUnit(
-        UnitType.Warship,
-        spawn,
-        this.input,
-      );
+      this.warship = this.input.owner.buildUnit(shipType, spawn, this.input);
     }
     this.lastObservedPatrolTile = this.warship.warshipState().patrolTile;
   }
@@ -135,7 +136,8 @@ export class WarshipExecution implements Execution {
     }
 
     // Priority 2: Fight enemy warship if in range
-    if (this.warship.targetUnit()?.type() === UnitType.Warship) {
+    const target = this.warship.targetUnit();
+    if (target !== undefined && Warships.has(target.type())) {
       this.shootTarget();
       this.patrol();
       return;
@@ -247,12 +249,12 @@ export class WarshipExecution implements Execution {
   }
 
   private findRetreatAggroTarget(): Unit | undefined {
-    return this.findBestTarget([UnitType.TransportShip, UnitType.Warship]);
+    return this.findBestTarget([UnitType.TransportShip, ...Warships.types]);
   }
 
   private findTargetUnit(): Unit | undefined {
     return this.findBestTarget(
-      [UnitType.TransportShip, UnitType.Warship, UnitType.TradeShip],
+      [UnitType.TransportShip, ...Warships.types, UnitType.TradeShip],
       true,
     );
   }
@@ -295,8 +297,7 @@ export class WarshipExecution implements Execution {
         unit.owner() === owner ||
         !owner.canAttackPlayer(unit.owner(), true) ||
         this.alreadySentShell.has(unit) ||
-        (unit.type() === UnitType.Warship &&
-          unit.warshipState().state === "docked")
+        (Warships.has(unit.type()) && unit.warshipState().state === "docked")
       ) {
         continue;
       }
@@ -337,7 +338,7 @@ export class WarshipExecution implements Execution {
       }
 
       const typePriority =
-        type === UnitType.TransportShip ? 0 : type === UnitType.Warship ? 1 : 2;
+        type === UnitType.TransportShip ? 0 : Warships.has(type) ? 1 : 2;
 
       if (
         bestUnit === undefined ||
@@ -531,7 +532,7 @@ export class WarshipExecution implements Execution {
     const owner = this.warship.owner();
 
     return this.mg
-      .nearbyUnits(port.tile(), dockingRadius, [UnitType.Warship])
+      .nearbyUnits(port.tile(), dockingRadius, Warships.types)
       .filter(({ unit: ship }) => {
         if (excludeShip && ship === excludeShip) return false;
         if (ship.owner() !== owner) return false;
@@ -847,6 +848,7 @@ export class WarshipExecution implements Execution {
         : {
             owner: w.player(this.input.owner),
             patrolTile: this.input.patrolTile,
+            shipType: this.input.shipType,
           },
       initialized: this.mg !== undefined,
       random: this.random === undefined ? null : w.random(this.random),
@@ -868,7 +870,11 @@ export class WarshipExecution implements Execution {
     this.input =
       "unit" in s.input
         ? r.unit(s.input.unit)
-        : { owner: r.player(s.input.owner), patrolTile: s.input.patrolTile };
+        : {
+            owner: r.player(s.input.owner),
+            patrolTile: s.input.patrolTile,
+            shipType: s.input.shipType,
+          };
     if (s.initialized) this.mg = r.game;
     if (s.random !== null) this.random = r.random(s.random);
     if (s.warship !== null) this.warship = r.unit(s.warship);
@@ -889,7 +895,11 @@ const WarshipExecutionStateSchema = z.object({
   /** An existing warship, or the params to build one in init(). */
   input: z.union([
     z.object({ unit: zRef() }),
-    z.object({ owner: zPlayerRef(), patrolTile: zTile() }),
+    z.object({
+      owner: zPlayerRef(),
+      patrolTile: zTile(),
+      shipType: z.enum(Warships.types).optional(),
+    }),
   ]),
   initialized: z.boolean(),
   random: zRandom().nullable(),
@@ -908,7 +918,9 @@ type WarshipExecutionState = z.infer<typeof WarshipExecutionStateSchema>;
 
 export const WarshipExecutionSnapshot = execSnapshotType({
   name: "Warship",
-  version: 1,
+  version: 2,
   schema: WarshipExecutionStateSchema,
+  // v2 added input.shipType; absent means a Warship, the only class in v1.
+  migrations: { 1: (d) => d },
   cls: () => WarshipExecution,
 });

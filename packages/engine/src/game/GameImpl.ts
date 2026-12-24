@@ -23,6 +23,7 @@ import {
   Tick,
   Trios,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import {
   GameUpdate,
@@ -2023,9 +2024,7 @@ export class GameImpl implements Game {
       const ships = conquered
         .units()
         .filter(
-          (u) =>
-            u.type() === UnitType.Warship ||
-            u.type() === UnitType.TransportShip,
+          (u) => Warships.has(u.type()) || u.type() === UnitType.TransportShip,
         );
 
       for (const ship of ships) {

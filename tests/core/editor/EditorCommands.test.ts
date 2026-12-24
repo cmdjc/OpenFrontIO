@@ -441,6 +441,27 @@ describe("editor commands", () => {
     expect(game.ticks()).toBe(0);
   });
 
+  test.each([UnitType.Destroyer, UnitType.Battleship, UnitType.Artillery])(
+    "remove_warship deletes a %s, and its tile counts as taken",
+    async (type) => {
+      const e = await editor();
+      const game = e.runner.game;
+      e.apply(ADD_FRANCE);
+      game.player("FRANCE01").buildUnit(type, e.water, { patrolTile: e.water });
+
+      expect(() =>
+        e.runner.applyEditorCommand({
+          type: "place_warship",
+          tile: e.water,
+          nation: "FRANCE01",
+        }),
+      ).toThrow(/already has a warship/);
+      e.apply({ type: "remove_warship", tile: e.water });
+
+      expect(game.units(type)).toEqual([]);
+    },
+  );
+
   test("a warship whose water becomes land goes, and one beside it stays", async () => {
     const e = await editor();
     const game = e.runner.game;

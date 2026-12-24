@@ -5,6 +5,7 @@ import {
   Gold,
   PlayerType,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
@@ -379,7 +380,7 @@ export class NationWarshipBehavior {
       .nearbyUnits(
         tile,
         this.game.config().warshipTargettingRange(),
-        UnitType.Warship,
+        Warships.types,
       )
       .filter(({ unit }) => unit.owner().canAttackPlayer(this.player, true))
       .length;
@@ -459,7 +460,7 @@ export class NationWarshipBehavior {
     }
 
     // Quit early if there aren't many warships in the game
-    if (this.game.unitCount(UnitType.Warship) <= 10) {
+    if (this.game.units(Warships.types).length <= 10) {
       return false;
     }
 
@@ -514,7 +515,7 @@ export class NationWarshipBehavior {
     for (const p of this.game.players()) {
       // Skip friendly players (our team and allies), but count their warships
       if (this.player.isFriendly(p) || p.id() === this.player.id()) {
-        ownFleet += p.units(UnitType.Warship).length;
+        ownFleet += p.units(Warships.types).length;
         continue;
       }
 
@@ -522,7 +523,7 @@ export class NationWarshipBehavior {
       if (team === null) continue;
 
       const teamKey = team.toString();
-      const warshipCount = p.units(UnitType.Warship).length;
+      const warshipCount = p.units(Warships.types).length;
 
       if (!enemyTeamWarships.has(teamKey)) {
         enemyTeamWarships.set(teamKey, {
@@ -542,15 +543,15 @@ export class NationWarshipBehavior {
         // Find player in that team with most warships
         const playerWithMostWarships = teamData.players.reduce(
           (max, p) => {
-            const count = p.units(UnitType.Warship).length;
-            const maxCount = max ? max.units(UnitType.Warship).length : 0;
+            const count = p.units(Warships.types).length;
+            const maxCount = max ? max.units(Warships.types).length : 0;
             return count > maxCount ? p : max;
           },
           null as Player | null,
         );
 
         if (playerWithMostWarships) {
-          const warships = playerWithMostWarships.units(UnitType.Warship);
+          const warships = playerWithMostWarships.units(Warships.types);
           if (warships.length > 3) {
             return {
               player: playerWithMostWarships,
@@ -573,7 +574,7 @@ export class NationWarshipBehavior {
       .filter((p) => !this.player.isFriendly(p) && p.id() !== this.player.id());
 
     for (const enemy of enemies) {
-      const enemyWarships = enemy.units(UnitType.Warship);
+      const enemyWarships = enemy.units(Warships.types);
       if (enemyWarships.length > 10) {
         return {
           player: enemy,

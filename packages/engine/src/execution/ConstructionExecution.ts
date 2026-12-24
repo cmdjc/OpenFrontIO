@@ -212,8 +212,15 @@ export class ConstructionExecution implements Execution {
         );
         break;
       case UnitType.Warship:
+      case UnitType.Destroyer:
+      case UnitType.Battleship:
+      case UnitType.Artillery:
         this.mg.addExecution(
-          new WarshipExecution({ owner: player, patrolTile: this.tile }),
+          new WarshipExecution({
+            owner: player,
+            patrolTile: this.tile,
+            shipType: this.constructionType,
+          }),
         );
         break;
       case UnitType.Port:

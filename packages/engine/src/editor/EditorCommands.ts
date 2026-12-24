@@ -6,6 +6,7 @@ import {
   PlayerType,
   Structures,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { Game, Player, Unit } from "../game/Game";
 
@@ -270,5 +271,5 @@ function structureAt(game: Game, tile: TileRef): Unit | undefined {
 }
 
 function warshipAt(game: Game, tile: TileRef): Unit | undefined {
-  return game.units(UnitType.Warship).find((u) => u.tile() === tile);
+  return game.units(Warships.types).find((u) => u.tile() === tile);
 }
