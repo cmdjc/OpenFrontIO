@@ -12,7 +12,7 @@
 
 ## Progress
 - [x] Task 0: Tooling and baseline
-- [ ] Task 1: Ship types exist and behave like ships
+- [x] Task 1: Ship types exist and behave like ships
 - [ ] Task 2: Class stats and combat rules
 - [ ] Task 3: Return fire
 - [ ] Task 4: Artillery bombardment
@@ -75,6 +75,8 @@ Rules for existing `UnitType.Warship` uses:
 - [ ] **Step 4:** `npm test && npm run typecheck && npm run lint` → pass
 - [ ] **Step 5:** Commit `Add Destroyer, Battleship and Artillery ship types`
 
+Done, merge 714ed9764. Also landed here: build-bar tiles (reusing the Warship icon), per-class stats table rows, `unit_type.*` and `build_menu.desc.*` strings. `WarshipExecution` input takes an optional `shipType`. `tests/client/scenario/ScenarioEditing.test.ts` flaked once under load.
+
 ### Task 2: Class stats and combat rules
 **Files:** Modify `EngineConfig.ts`, `WarshipExecution.ts`, `ShellExecution.ts`; Test `tests/ShipClassCombat.test.ts`
 **Produces:** `EngineConfig.shipStats(type: WarshipType): ShipStats` with
@@ -87,6 +89,7 @@ Rules for existing `UnitType.Warship` uses:
 | Battleship | 150 | 20 | 160 | 2 | true | false |
 | Artillery | 260 | 150 | 0 | 1 | false | false |
 
+- Nation code: boat-route blockers count only classes with `attacksShips`; `dangerRange()` and `hostileWarshipsNear` use the ship's `shipStats` range instead of `warshipTargettingRange()`. Artillery never records veterancy.
 - Destroyer damage is doubled against Battleship and Artillery, after `damagePercent`; veterancy still applies.
 - `stepsPer2Ticks`: patrol and retreat moves per two ticks (1 means every other tick); trade hunting moves this many steps per tick.
 
@@ -146,6 +149,7 @@ A ship with `attacksShips`, patrolling, with no target, hit within the last 50 t
 ### Task 5: Build and control the new ships in the UI
 **Files:** Modify `src/client/hud/layers/{BuildMenu,UnitDisplay,PlayerInfoOverlay}.ts`, `hud/layers/lib/StatsColumns.ts`, `controllers/{WarshipSelectionController,HoverHighlightController,SoundEffectController}.ts`, `InputHandler.ts`, `UserSettings.ts` and the keybind settings screen, `components/GameConfigSettings.ts`, `scenario/{ScenarioDocument,UnitTool}.ts`, `scenario/editor/**`, `resources/lang/en.json`; Test `tests/ShipClassUi.test.ts`
 **Consumes:** `Warships`
+- Also: the editor's `place_warship` command (`packages/engine-api/src/EditorCommands.ts` and the engine handler) takes an optional `shipType`, and the scenario editor can place every class; lobby disabled-units list and `BuildMenu` table get all three.
 - Strings: `unit_type.{destroyer,battleship,artillery}` = "Destroyer", "Battleship", "Artillery"; `build_menu.desc.*` = "Fast, cheap ship. Strong against Battleships and Artillery", "Heavy, long-range ship that beats Warships", "Shells enemy buildings from far away. Cannot fight ships".
 - Keybinds `buildDestroyer`, `buildBattleship`, `buildArtillery`, unbound by default, rebindable.
 - Every "requires port" rule that names the Warship covers all ships.
