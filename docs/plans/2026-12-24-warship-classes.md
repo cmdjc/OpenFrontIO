@@ -11,7 +11,7 @@
 **Spec:** `docs/specs/2026-12-24-warship-classes-design.md`
 
 ## Progress
-- [ ] Task 0: Tooling and baseline
+- [x] Task 0: Tooling and baseline
 - [ ] Task 1: Ship types exist and behave like ships
 - [ ] Task 2: Class stats and combat rules
 - [ ] Task 3: Return fire
@@ -41,8 +41,10 @@ Order: 0 → 1 → (2, 5, 6 in parallel) → 3 → 4 → 7. Tasks 3 and 4 need 2
 
 ### Task 0: Tooling and baseline
 No worktree; no code.
-- [ ] With the user's go-ahead, install Node 24.15+ (version manager, not system-wide) and `npm install --global --ignore-scripts npm@12.1.0`.
-- [ ] `npm run inst`, then `npm test`, `npm run typecheck`, `npm run lint`. Record the results here as the baseline.
+- [x] With the user's go-ahead, install Node 24.15+ (version manager, not system-wide) and `npm install --global --ignore-scripts npm@12.1.0`.
+- [x] `npm run inst`, then `npm test`, `npm run typecheck`, `npm run lint`. Record the results here as the baseline.
+
+Baseline (2026-12-24, Node 24.24.0 / npm 12.1.0): 1015 test files, 16777 tests passed, 3 skipped; typecheck and lint pass. Every shell: `source ~/.nvm/nvm.sh && nvm use 24`.
 
 ### Task 1: Ship types exist and behave like ships
 **Files:**
