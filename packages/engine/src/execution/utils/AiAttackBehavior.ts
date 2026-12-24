@@ -5,6 +5,7 @@ import {
   Structures,
   TerraNullius,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
@@ -490,7 +491,7 @@ export abstract class AiAttackBehavior {
 
   protected hostileWarships(): Unit[] {
     return this.game
-      .units(UnitType.Warship)
+      .units(Warships.types)
       .filter(
         (w) =>
           w.owner() !== this.player &&

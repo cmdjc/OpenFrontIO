@@ -127,7 +127,7 @@ describe("mobile UnitDisplay layout", () => {
       expect(grid?.classList.contains("lg:auto-cols-max")).toBe(true);
       expect(grid?.classList.contains("side-bar:grid-flow-row")).toBe(true);
       expect(grid?.classList.contains("side-bar:grid-cols-1")).toBe(true);
-      expect(grid?.children).toHaveLength(10);
+      expect(grid?.children).toHaveLength(13);
     } finally {
       display.remove();
     }
@@ -1699,6 +1699,26 @@ describe("why a unit cannot be built", () => {
     display.querySelector<HTMLElement>(
       `[data-unit="${unit}"] > [role="button"]`,
     );
+
+  test.each(["destroyer", "battleship", "artillery"])(
+    "a %s needs a port, like a warship",
+    async (unit) => {
+      const { display } = makeDisplay();
+      try {
+        own(display, 1_000_000n);
+        await display.updateComplete;
+
+        expect(tile(display, unit)?.getAttribute("data-build-state")).toBe(
+          "locked",
+        );
+        expect(tile(display, unit)?.getAttribute("aria-label")).toBe(
+          `unit_type.${unit}, build_menu.requires`,
+        );
+      } finally {
+        display.remove();
+      }
+    },
+  );
 
   test("canBuild is true exactly when the unit is ready, and answers as before", () => {
     const { display } = makeDisplay(null, [UnitType.Factory]);

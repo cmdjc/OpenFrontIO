@@ -4,6 +4,7 @@ import {
   Gold,
   PlayerBuildableUnitType,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { renderNumber } from "@openfront/engine-lib/Format";
 import { EventBus } from "@openfront/shared/EventBus";
@@ -171,6 +172,9 @@ export class UnitDisplay extends LitElement implements Controller {
   private keyboardLayout = new KeyboardLayoutController(this);
   private _cities = 0;
   private _warships = 0;
+  private _destroyers = 0;
+  private _battleships = 0;
+  private _artillery = 0;
   private _factories = 0;
   private _missileSilo = 0;
   private _port = 0;
@@ -711,6 +715,9 @@ export class UnitDisplay extends LitElement implements Controller {
         if (!needs.hasSilo) return "locked";
         break;
       case UnitType.Warship:
+      case UnitType.Destroyer:
+      case UnitType.Battleship:
+      case UnitType.Artillery:
         if (!needs.hasPort) return "locked";
         break;
     }
@@ -729,7 +736,7 @@ export class UnitDisplay extends LitElement implements Controller {
     if (state === "poor") return translateText("build_menu.not_enough_money");
     return translateText("build_menu.requires", {
       unit: translateText(
-        item === UnitType.Warship ? "unit_type.port" : "unit_type.missile_silo",
+        Warships.has(item) ? "unit_type.port" : "unit_type.missile_silo",
       ),
     });
   }
@@ -757,6 +764,9 @@ export class UnitDisplay extends LitElement implements Controller {
     this._samLauncher = player.totalUnitLevels(UnitType.SAMLauncher);
     this._factories = player.totalUnitLevels(UnitType.Factory);
     this._warships = player.totalUnitLevels(UnitType.Warship);
+    this._destroyers = player.totalUnitLevels(UnitType.Destroyer);
+    this._battleships = player.totalUnitLevels(UnitType.Battleship);
+    this._artillery = player.totalUnitLevels(UnitType.Artillery);
     // Most ticks change nothing the bar shows: it draws again only when
     // something did since it last drew, or while a tooltip (with its live
     // cost) is open.
@@ -789,6 +799,9 @@ export class UnitDisplay extends LitElement implements Controller {
       this._missileSilo,
       this._samLauncher,
       this._warships,
+      this._destroyers,
+      this._battleships,
+      this._artillery,
       ...BuildMenus.types.map((type) => this.buildState(type, needs)),
     ].join();
   }
@@ -888,6 +901,30 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.Warship,
               "warship",
               this.getHotkey("buildWarship", "Digit7"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "warship",
+              this._destroyers,
+              UnitType.Destroyer,
+              "destroyer",
+              "",
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "warship",
+              this._battleships,
+              UnitType.Battleship,
+              "battleship",
+              "",
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "warship",
+              this._artillery,
+              UnitType.Artillery,
+              "artillery",
+              "",
               needs,
             )}
             ${this.renderUnitItem(

@@ -214,6 +214,13 @@ export class Config {
       case UnitType.Warship:
         info = { maxHealth: 1000 };
         break;
+      case UnitType.Destroyer:
+      case UnitType.Artillery:
+        info = { maxHealth: 600 };
+        break;
+      case UnitType.Battleship:
+        info = { maxHealth: 2500 };
+        break;
       case UnitType.Shell:
         info = { damage: 250 };
         break;

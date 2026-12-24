@@ -40,6 +40,9 @@ const stats: PlayerStats = {
     silo: [131n, 132n, 133n, 134n],
     fact: [141n, 142n, 143n, 144n],
     wshp: [151n, 152n, 153n, 154n],
+    dstr: [161n, 162n, 163n, 164n],
+    bshp: [171n, 172n, 173n, 174n],
+    arty: [181n, 182n, 183n, 184n],
   },
 };
 
@@ -160,7 +163,7 @@ describe("PlayerStatsTable", () => {
     });
   });
 
-  it("keeps warships out of the buildings table and gives them their own", async () => {
+  it("keeps warships out of the buildings table", async () => {
     const table = await renderTable(stats);
 
     const buildings = Array.from(table.querySelectorAll("table")).find(
@@ -171,13 +174,25 @@ describe("PlayerStatsTable", () => {
     // The six structures, with the warship row moved to its own section.
     expect(buildings?.querySelectorAll("tbody tr")).toHaveLength(6);
     expect(buildings?.textContent).not.toContain("unit_type.warship");
+  });
 
-    expect(columnsOf(table, "player_stats_table.warship_stats")).toEqual({
-      "player_stats_table.built": "151",
-      "player_stats_table.destroyed": "152",
-      "player_stats_table.captured": "153",
-      "player_stats_table.lost": "154",
-    });
+  it.each([
+    ["unit_type.warship", "15"],
+    ["unit_type.destroyer", "16"],
+    ["unit_type.battleship", "17"],
+    ["unit_type.artillery", "18"],
+  ])("shows a warship stats row for %s", async (label, prefix) => {
+    const table = await renderTable(stats);
+
+    expect(columnsOf(table, "player_stats_table.warship_stats", label)).toEqual(
+      {
+        "player_stats_table.ship_type": label,
+        "player_stats_table.built": `${prefix}1`,
+        "player_stats_table.destroyed": `${prefix}2`,
+        "player_stats_table.captured": `${prefix}3`,
+        "player_stats_table.lost": `${prefix}4`,
+      },
+    );
   });
 
   it("shows nuke columns in launched/landed/intercepted order", async () => {
