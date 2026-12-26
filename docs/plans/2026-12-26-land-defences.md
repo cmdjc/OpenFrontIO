@@ -8,7 +8,7 @@
 - [x] Task 1: Both buildings exist
 - [x] Task 2: Coastal battery fires at ships
 - [x] Task 3: Land Artillery shots
-- [ ] Task 4: Menus, aiming and editor
+- [x] Task 4: Menus, aiming and editor
 - [x] Task 5: Artwork
 - [ ] Task 6: Play check
 
@@ -53,6 +53,8 @@ Done, merge fa29441d8. Shared blast code moved to `execution/BlastEffects.ts`. T
 - Left from Task 1: map render type lists (buildings are probably invisible until added), editor water and level-5 checks, `CrowdControlEffects.ts` structure list, bulk-upgrade prices past level 5, and the "nukes disabled" playlist modifier should disable Land Artillery and its strike.
 - Launch is the normal `build_unit` intent with `ArtilleryStrike`; `allowBetrayal` works as for bombs. A gun is loaded only when `missileTimerQueue().length === 0` (not `isInCooldown()`). Draw with `config.landArtilleryRange(level)`, `artilleryStrikeRadius()`, `coastalBatteryRange()`.
 - Tests: menu entries, keybinds, disabled classes hidden, preview radii.
+
+Done, merge 162e7f347. "Nukes disabled" also removes Land Artillery and its strike; disabling Land Artillery disables the strike. No inbound warning for a strike.
 
 ### Task 5: Artwork
 - Original icons and structure sprites for both buildings, and a shell flight using the existing shell sprite. Test: each type has an icon and sprite; look at enlarged previews.
