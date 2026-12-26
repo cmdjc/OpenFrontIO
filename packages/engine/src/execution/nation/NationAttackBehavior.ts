@@ -1564,7 +1564,6 @@ export class NationAttackBehavior extends AiAttackBehavior {
     // Without a path, assume the warship can fire as soon as we launch
     const sailed = (i: number) => (pathed ? i : 0);
 
-    const range = this.dangerRange();
     let minX = Infinity;
     let maxX = -Infinity;
     let minY = Infinity;
@@ -1576,6 +1575,7 @@ export class NationAttackBehavior extends AiAttackBehavior {
       maxY = Math.max(maxY, this.game.y(t));
     }
     for (const w of warships) {
+      const range = this.dangerRange(w);
       const wx = this.game.x(w.tile());
       const wy = this.game.y(w.tile());
       if (

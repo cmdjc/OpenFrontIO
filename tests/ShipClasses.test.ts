@@ -288,13 +288,27 @@ describe("Nations facing other ship classes", () => {
     } as any);
   }
 
-  test.each(newTypes)("a %s counts when clearing a sea lane", (type) => {
-    const blocker = buildShip(type, player2, coastX + 6);
+  test.each([UnitType.Destroyer, UnitType.Battleship] as const)(
+    "a %s counts when clearing a sea lane",
+    (type) => {
+      const blocker = buildShip(type, player2, coastX + 6);
+
+      behavior().clearSeaLane(blocker);
+      executeTicks(game, 3);
+
+      // One more than the hostile fleet.
+      expect(nation.units(UnitType.Warship)).toHaveLength(2);
+    },
+  );
+
+  test("a nearby hostile Artillery does not increase the squad", () => {
+    const blocker = buildShip(UnitType.Destroyer, player2, coastX + 6);
+    buildShip(UnitType.Artillery, player2, coastX + 5);
 
     behavior().clearSeaLane(blocker);
     executeTicks(game, 3);
 
-    // One more than the hostile fleet.
+    // One more than the Destroyer alone.
     expect(nation.units(UnitType.Warship)).toHaveLength(2);
   });
 
