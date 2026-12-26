@@ -14,7 +14,7 @@
 - [x] Task 0: Tooling and baseline
 - [x] Task 1: Ship types exist and behave like ships
 - [x] Task 2: Class stats and combat rules
-- [ ] Task 3: Return fire
+- [x] Task 3: Return fire
 - [ ] Task 4: Artillery bombardment
 - [x] Task 5: Build and control the new ships in the UI
 - [x] Task 6: Sprites and map effects
@@ -122,6 +122,8 @@ A ship with `attacksShips`, patrolling, with no target, hit within the last 50 t
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** tests, typecheck, lint pass
 - [ ] **Step 5:** Commit `Make ships close in on attackers that outrange them`
+
+Done, merge 69df19ae9. A fresh move order wins for 50 ticks. A ship outside its patrol area sails back rather than holding. The NationGoldPerMinute snapshot changed with this behaviour. Check range-edge drifting in Task 7.
 
 ### Task 4: Artillery bombardment
 **Files:**
