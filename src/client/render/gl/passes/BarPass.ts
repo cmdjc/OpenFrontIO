@@ -12,7 +12,7 @@
  *   UnitState.veterancy → one instance per level (x, y, slot) → solid gold rect
  */
 
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import { UnitType, Warships } from "@openfront/engine-api/game/GameTypes";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
@@ -64,7 +64,7 @@ export class BarPass {
   private veterancyCount = 0;
 
   private mapW: number;
-  private warshipMaxHealth: number;
+  private shipMaxHealth: ReadonlyMap<string, number>;
   private veterancyHealthBonus: number;
 
   constructor(
@@ -76,7 +76,12 @@ export class BarPass {
     this.gl = gl;
     this.settings = settings;
     this.mapW = header.mapWidth;
-    this.warshipMaxHealth = config.unitInfo(UnitType.Warship).maxHealth ?? 0;
+    this.shipMaxHealth = new Map(
+      Warships.types.map((type) => [
+        type,
+        config.unitInfo(type).maxHealth ?? 0,
+      ]),
+    );
     this.veterancyHealthBonus = config.warshipVeterancyHealthBonus();
 
     // --- Shader program ---
@@ -139,15 +144,17 @@ export class BarPass {
     this.progressCount = 0;
     this.veterancyCount = 0;
 
-    // --- Health bars + veterancy pips (warships) ---
-    // Only warships carry health among mobile units, so this loop is effectively
-    // warship-only.
+    // --- Health bars + veterancy pips (ships) ---
+    // Only ships carry health among mobile units, so this loop is effectively
+    // ship-only.
     for (const unit of mobileUnits.values()) {
       if (unit.health === null || unit.health <= 0) continue;
-      // Veteran warships have a higher effective max health, so a full veteran
+      const baseHealth = this.shipMaxHealth.get(unit.unitType);
+      if (baseHealth === undefined) continue;
+      // Veteran ships have a higher effective max health, so a full veteran
       // ship reads as full. Shared with the engine's UnitImpl.maxHealth().
       const maxHealth = maxHealthWithVeterancy(
-        this.warshipMaxHealth,
+        baseHealth,
         unit.veterancy,
         this.veterancyHealthBonus,
       );
