@@ -46,7 +46,6 @@ import {
   smallestTeam,
   structureAt,
   warshipAt,
-  warshipsAllowed,
 } from "./ScenarioDocument";
 import { type SendCommand, sendTerrain } from "./ScenarioReplay";
 
@@ -438,8 +437,10 @@ export class DocumentEditor {
         doc.structures = doc.structures.filter(
           (s) => !disabled.includes(s.type),
         );
-        const warships = warshipsAllowed(config) ? [] : doc.warships;
-        if (warships.length > 0) doc.warships = [];
+        const shipDisabled = (w: ScenarioWarship) =>
+          disabled.includes(w.shipType ?? UnitType.Warship);
+        const warships = doc.warships.filter(shipDisabled);
+        doc.warships = doc.warships.filter((w) => !shipDisabled(w));
         const alliances = alliancesAllowed(config) ? [] : doc.alliances;
         if (alliances.length > 0) doc.alliances = [];
         for (const s of structures) {

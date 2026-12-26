@@ -6,7 +6,11 @@
  * nation picked in the nations panel (see addWarship).
  */
 
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  UnitType,
+  Warships,
+  type WarshipType,
+} from "@openfront/engine-api/game/GameTypes";
 import type { Edit } from "./DocumentEditor";
 import {
   isShore,
@@ -19,7 +23,7 @@ import {
 export type StructureType = ScenarioStructure["type"];
 
 /** The types the tool places. */
-export type UnitPick = StructureType | UnitType.Warship;
+export type UnitPick = StructureType | WarshipType;
 
 /** Why a click places nothing. */
 export type UnitProblem =
@@ -47,11 +51,12 @@ export function unitClick(
   const hit = nearestUnit(doc, tile, reach);
   if (hit !== null) return hit;
   if (doc.config.disabledUnits?.includes(type)) return "disabled";
-  if (type === UnitType.Warship) {
+  if (Warships.has(type)) {
     if (nation === null) return "no_nation";
     if (doc.terrain[tile] !== WATER) return "land";
     if (doc.warships.length >= MAX_WARSHIPS) return "too_many";
-    return { type: "place_warship", warship: { nation, tile } };
+    const shipType = type === UnitType.Warship ? {} : { shipType: type };
+    return { type: "place_warship", warship: { nation, tile, ...shipType } };
   }
   const owner = doc.owners[tile];
   if (owner === 0) return "unowned";
@@ -91,7 +96,7 @@ function nearestUnit(
       hit = { type: "remove_structure", tile: s.tile };
   }
   for (const w of doc.warships) {
-    if (near(w.tile, reach(UnitType.Warship))) {
+    if (near(w.tile, reach(w.shipType ?? UnitType.Warship))) {
       hit = { type: "remove_warship", tile: w.tile };
     }
   }

@@ -908,7 +908,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._destroyers,
               UnitType.Destroyer,
               "destroyer",
-              "",
+              this.getHotkey("buildDestroyer", ""),
               needs,
             )}
             ${this.renderUnitItem(
@@ -916,7 +916,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._battleships,
               UnitType.Battleship,
               "battleship",
-              "",
+              this.getHotkey("buildBattleship", ""),
               needs,
             )}
             ${this.renderUnitItem(
@@ -924,7 +924,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._artillery,
               UnitType.Artillery,
               "artillery",
-              "",
+              this.getHotkey("buildArtillery", ""),
               needs,
             )}
             ${this.renderUnitItem(
@@ -1195,7 +1195,7 @@ export class UnitDisplay extends LitElement implements Controller {
           ${translateText("build_menu.desc." + tooltip.structureKey)}
         </div>
         ${
-          tooltip.unitType === UnitType.Warship && Platform.hasKeyboard
+          Warships.has(tooltip.unitType) && Platform.hasKeyboard
             ? html`<div
                 class="mt-1 px-2 py-1 text-[10px] text-cyan-300 border-t border-white/10"
               >

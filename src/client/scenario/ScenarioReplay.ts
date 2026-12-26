@@ -67,7 +67,7 @@ export function replayDocument(
     });
   }
   for (const w of doc.warships) {
-    send({ type: "place_warship", tile: w.tile, nation: w.nation });
+    send({ type: "place_warship", ...w });
   }
   for (const nations of doc.alliances) {
     send({ type: "add_alliance", nations });

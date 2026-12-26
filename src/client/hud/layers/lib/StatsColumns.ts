@@ -1,4 +1,8 @@
-import { PlayerType, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  PlayerType,
+  UnitType,
+  Warships,
+} from "@openfront/engine-api/game/GameTypes";
 import { renderNumber, renderTroops } from "@openfront/engine-lib/Format";
 import type { OfIconName } from "../../../components/OfIcon";
 import type { ColumnId, StatsTableKind } from "../../../StatsConstants";
@@ -81,7 +85,7 @@ function defineColumn(input: ColumnInput): ColumnDef {
 function unitColumn(
   id: ColumnId,
   labelKey: string,
-  unitType: UnitType,
+  unitTypes: UnitType | readonly UnitType[],
   icon: OfIconName,
 ): ColumnDef {
   return defineColumn({
@@ -90,7 +94,10 @@ function unitColumn(
     headerVisual: { kind: "icon", icon },
     widest: () => ["888"],
     align: "center",
-    value: (player) => player.totalUnitLevels(unitType),
+    value: (player) =>
+      [unitTypes]
+        .flat()
+        .reduce((sum, type) => sum + player.totalUnitLevels(type), 0),
     cell: (row) => renderNumber(row.value),
   });
 }
@@ -299,7 +306,7 @@ export const COLUMN_DEFS: readonly ColumnDef[] = [
     "missile-silo",
   ),
   unitColumn("sams", "leaderboard.sams", UnitType.SAMLauncher, "sam-launcher"),
-  unitColumn("warships", "leaderboard.warships", UnitType.Warship, "warship"),
+  unitColumn("warships", "leaderboard.warships", Warships.types, "warship"),
   defineColumn({
     id: "allies",
     labelKey: "leaderboard.allies",
