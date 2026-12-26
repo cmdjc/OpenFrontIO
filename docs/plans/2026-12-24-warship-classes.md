@@ -15,7 +15,7 @@
 - [x] Task 1: Ship types exist and behave like ships
 - [x] Task 2: Class stats and combat rules
 - [x] Task 3: Return fire
-- [ ] Task 4: Artillery bombardment
+- [x] Task 4: Artillery bombardment
 - [x] Task 5: Build and control the new ships in the UI
 - [x] Task 6: Sprites and map effects
 - [ ] Task 7: End-to-end play check
@@ -149,6 +149,8 @@ Done, merge 69df19ae9. A fresh move order wins for 50 ticks. A ship outside its 
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** tests, typecheck, lint pass
 - [ ] **Step 5:** Commit `Let Artillery ships shell buildings`
+
+Done, merge 2b3d3fa36. Shells of a sunk Artillery die after `shellLifetime` (50 ticks). Shots are 151 ticks apart. Also changed `EventsDisplay.ts` (translates `{unit}`) and `tests/util/ScriptedGame.ts` (scripted players now build Artillery, which the all-executions snapshot test requires).
 
 ### Task 5: Build and control the new ships in the UI
 **Files:** Modify `src/client/hud/layers/{BuildMenu,UnitDisplay,PlayerInfoOverlay}.ts`, `hud/layers/lib/StatsColumns.ts`, `controllers/{WarshipSelectionController,HoverHighlightController,SoundEffectController}.ts`, `InputHandler.ts`, `UserSettings.ts` and the keybind settings screen, `components/GameConfigSettings.ts`, `scenario/{ScenarioDocument,UnitTool}.ts`, `scenario/editor/**`, `resources/lang/en.json`; Test `tests/ShipClassUi.test.ts`
