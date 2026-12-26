@@ -1632,6 +1632,36 @@ export class UserSettingModal extends BaseModal {
       ></setting-keybind>
 
       <setting-keybind
+        action="buildLandArtillery"
+        label=${translateText("user_setting.build_land_artillery")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildLandArtillery}
+        .value=${this.getKeyValue("buildLandArtillery")}
+        .display=${this.getKeyChar("buildLandArtillery")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildCoastalBattery"
+        label=${translateText("user_setting.build_coastal_battery")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildCoastalBattery}
+        .value=${this.getKeyValue("buildCoastalBattery")}
+        .display=${this.getKeyChar("buildCoastalBattery")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildArtilleryStrike"
+        label=${translateText("user_setting.build_artillery_strike")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildArtilleryStrike}
+        .value=${this.getKeyValue("buildArtilleryStrike")}
+        .display=${this.getKeyChar("buildArtilleryStrike")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
         action="buildAtomBomb"
         label=${translateText("user_setting.build_atom_bomb")}
         description=${translateText("user_setting.build_hotkey_desc")}

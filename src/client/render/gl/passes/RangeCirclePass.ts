@@ -28,6 +28,7 @@ export class RangeCirclePass {
   private centerX = 0;
   private centerY = 0;
   private radius = 0;
+  private launcherRanges: NonNullable<GhostPreviewData["launcherRanges"]> = [];
   private warning: RangeWarning = "none";
   private warningSince = 0;
   private settings: RenderSettings;
@@ -68,6 +69,7 @@ export class RangeCirclePass {
     } else {
       this.radius = 0;
     }
+    this.launcherRanges = data?.launcherRanges ?? [];
     this.warning = nextWarning;
     if (prevWarning !== "traitor" && nextWarning === "traitor") {
       this.warningSince = performance.now();
@@ -75,12 +77,21 @@ export class RangeCirclePass {
   }
 
   draw(cameraMatrix: Float32Array): void {
-    if (this.radius <= 0) return;
+    if (this.radius <= 0 && this.launcherRanges.length === 0) return;
 
     const gl = this.gl;
     gl.useProgram(this.program);
     gl.uniformMatrix3fv(this.uCamera, false, cameraMatrix);
     gl.bindVertexArray(this.vao);
+
+    // Gun reaches stay white: the warning is about where the shot lands.
+    for (const range of this.launcherRanges) {
+      gl.uniform2f(this.uCenter, range.x, range.y);
+      gl.uniform1f(this.uRadius, range.r);
+      gl.uniform3f(this.uColor, 1.0, 1.0, 1.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    if (this.radius <= 0) return;
 
     gl.uniform2f(this.uCenter, this.centerX, this.centerY);
     gl.uniform1f(this.uRadius, this.radius);

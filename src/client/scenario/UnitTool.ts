@@ -13,10 +13,12 @@ import {
 } from "@openfront/engine-api/game/GameTypes";
 import type { Edit } from "./DocumentEditor";
 import {
+  hasBatteryWater,
   isShore,
   MAX_WARSHIPS,
   type ScenarioDocument,
   type ScenarioStructure,
+  structureLevelCap,
   WATER,
 } from "./ScenarioDocument";
 
@@ -30,6 +32,7 @@ export type UnitProblem =
   | "disabled"
   | "unowned"
   | "no_shore"
+  | "no_water"
   | "no_nation"
   | "land"
   | "too_many";
@@ -61,6 +64,9 @@ export function unitClick(
   const owner = doc.owners[tile];
   if (owner === 0) return "unowned";
   if (type === UnitType.Port && !isShore(doc, tile)) return "no_shore";
+  if (type === UnitType.CoastalBattery && !hasBatteryWater(doc, tile)) {
+    return "no_water";
+  }
   return {
     type: "place_structure",
     structure: {
@@ -68,7 +74,10 @@ export function unitClick(
       tile,
       nation: doc.nations[owner - 1].id,
       // A defense post has no levels.
-      level: type === UnitType.DefensePost ? 1 : level,
+      level:
+        type === UnitType.DefensePost
+          ? 1
+          : Math.min(level, structureLevelCap(type) ?? level),
     },
   };
 }

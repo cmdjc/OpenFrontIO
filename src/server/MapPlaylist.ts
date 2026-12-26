@@ -444,6 +444,8 @@ export class MapPlaylist {
         UnitType.HydrogenBomb,
         UnitType.MIRV,
         UnitType.SAMLauncher,
+        UnitType.LandArtillery,
+        UnitType.ArtilleryStrike,
       );
     }
     if (isSAMsDisabled) {

@@ -38,6 +38,9 @@ const atomBombIcon = assetUrl("images/NukeIconWhite.svg");
 const portIcon = assetUrl("images/PortIcon.svg");
 const samlauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
 const shieldIcon = assetUrl("images/ShieldIconWhite.svg");
+const landArtilleryIcon = assetUrl("images/LandArtilleryIconWhite.svg");
+const coastalBatteryIcon = assetUrl("images/CoastalBatteryIconWhite.svg");
+const artilleryStrikeIcon = assetUrl("images/ArtilleryStrikeIconWhite.svg");
 
 export interface BuildItemDisplay {
   unitType: PlayerBuildableUnitType;
@@ -139,6 +142,27 @@ const buildTable: BuildItemDisplay[][] = [
       description: "build_menu.desc.factory",
       key: "unit_type.factory",
       countable: true,
+    },
+    {
+      unitType: UnitType.LandArtillery,
+      icon: landArtilleryIcon,
+      description: "build_menu.desc.land_artillery",
+      key: "unit_type.land_artillery",
+      countable: true,
+    },
+    {
+      unitType: UnitType.CoastalBattery,
+      icon: coastalBatteryIcon,
+      description: "build_menu.desc.coastal_battery",
+      key: "unit_type.coastal_battery",
+      countable: true,
+    },
+    {
+      unitType: UnitType.ArtilleryStrike,
+      icon: artilleryStrikeIcon,
+      description: "build_menu.desc.artillery_strike",
+      key: "unit_type.artillery_strike",
+      countable: false,
     },
   ],
 ];

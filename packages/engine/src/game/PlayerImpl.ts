@@ -1573,6 +1573,8 @@ export class PlayerImpl implements Player {
       const cost = config.unitInfo(u).cost(mg, this);
       let canUpgrade: number | false = false;
       let canBuild: TileRef | false = false;
+      // How many upgrades the unit under the cursor has left.
+      let upgradesLeft = MAX_UPGRADE_AMOUNT;
 
       if (tile !== null && this.canBuildUnitType(u, cost) && !inSpawnPhase) {
         if (this.canUpgradeUnitType(u)) {
@@ -1582,6 +1584,13 @@ export class PlayerImpl implements Player {
             this.isUnitValidToUpgrade(existingUnit)
           ) {
             canUpgrade = existingUnit.id();
+            const { maxLevel } = existingUnit.info();
+            if (maxLevel !== undefined) {
+              upgradesLeft = Math.min(
+                upgradesLeft,
+                maxLevel - existingUnit.level(),
+              );
+            }
           }
         }
         canBuild = this.canSpawnUnitType(u, tile, validTiles);
@@ -1597,9 +1606,9 @@ export class PlayerImpl implements Player {
       // already had n extra units — cost(mg, this, n).
       let upgradeCosts: Gold[] | undefined;
       if (canUpgrade !== false) {
-        upgradeCosts = new Array<Gold>(MAX_UPGRADE_AMOUNT);
+        upgradeCosts = new Array<Gold>(upgradesLeft);
         let total = 0n;
-        for (let n = 0; n < MAX_UPGRADE_AMOUNT; n++) {
+        for (let n = 0; n < upgradesLeft; n++) {
           total += config.unitInfo(u).cost(mg, this, n);
           upgradeCosts[n] = total;
         }

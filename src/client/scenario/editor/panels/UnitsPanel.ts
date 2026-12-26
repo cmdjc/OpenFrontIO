@@ -13,9 +13,13 @@ import "../../../components/OfIcon";
 import type { OfIconName } from "../../../components/OfIcon";
 import { styledSelect } from "../../../components/ui/StyledSelect";
 import { translateText } from "../../../Utils";
-import { MAX_WARSHIPS, type ScenarioDocument } from "../../ScenarioDocument";
+import {
+  MAX_WARSHIPS,
+  type ScenarioDocument,
+  structureLevelCap,
+} from "../../ScenarioDocument";
 import type { ScenarioEditor } from "../../ScenarioEditor";
-import type { UnitPick, UnitProblem } from "../../UnitTool";
+import type { StructureType, UnitPick, UnitProblem } from "../../UnitTool";
 import { field, INPUT, note } from "../EditorControls";
 
 export const UNIT_NAMES: Record<UnitPick, string> = {
@@ -52,12 +56,18 @@ export const UNIT_PROBLEMS: Record<UnitProblem, string> = {
   disabled: "scenario_editor.unit_disabled",
   unowned: "scenario_editor.structure_unowned",
   no_shore: "scenario_editor.structure_no_shore",
+  no_water: "scenario_editor.structure_no_water",
   no_nation: "scenario_editor.warship_no_nation",
   land: "scenario_editor.warship_land",
   too_many: "scenario_editor.warship_too_many",
 };
 
 export const MAX_STRUCTURE_LEVEL = 100;
+
+/** The highest level the tool places the structure at. */
+export function maxStructureLevel(type: StructureType): number {
+  return structureLevelCap(type) ?? MAX_STRUCTURE_LEVEL;
+}
 
 /** The unit types the document's settings allow. */
 export function unitTypes(
@@ -88,6 +98,7 @@ export function renderUnitTool(ed: ScenarioEditor) {
   const picked = placedType(ed, doc);
   const warship = Warships.has(picked);
   const levels = !warship && picked !== UnitType.DefensePost;
+  const maxLevel = warship ? 1 : maxStructureLevel(picked as StructureType);
   const unit = translateText("scenario_editor.unit_type");
   const owner = translateText("scenario_editor.warship_nation");
   return html`
@@ -133,18 +144,17 @@ export function renderUnitTool(ed: ScenarioEditor) {
             html`<input
               type="number"
               min="1"
-              max=${MAX_STRUCTURE_LEVEL}
+              max=${maxLevel}
               step="1"
               class=${INPUT}
               ?disabled=${!levels}
-              .value=${live(String(levels ? ed.structureLevel : 1))}
+              .value=${live(
+                String(levels ? Math.min(ed.structureLevel, maxLevel) : 1),
+              )}
               @change=${(e: Event) => {
                 const level = (e.target as HTMLInputElement).valueAsNumber;
                 if (Number.isInteger(level)) {
-                  ed.structureLevel = Math.max(
-                    1,
-                    Math.min(MAX_STRUCTURE_LEVEL, level),
-                  );
+                  ed.structureLevel = Math.max(1, Math.min(maxLevel, level));
                 }
                 ed.requestUpdate();
               }}

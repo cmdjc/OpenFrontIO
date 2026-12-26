@@ -16,7 +16,11 @@ import { UnitType, Warships } from "@openfront/engine-api/game/GameTypes";
 import type { Config } from "@openfront/engine-lib/configuration/Config";
 import { maxHealthWithVeterancy } from "@openfront/engine-lib/game/Veterancy";
 import type { RendererConfig, UnitState } from "../../types";
-import { UT_MISSILE_SILO, UT_SAM_LAUNCHER } from "../../types";
+import {
+  UT_LAND_ARTILLERY,
+  UT_MISSILE_SILO,
+  UT_SAM_LAUNCHER,
+} from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram } from "../utils/GlUtils";
 
@@ -320,6 +324,18 @@ export class BarPass {
         50;
       const elapsed = gameTick - unit.constructionStartTick;
       return Math.min(1, Math.max(0, elapsed / duration));
+    }
+
+    // A Land Artillery has one shot, whatever its level: the bar fills while
+    // it reloads and is gone once it is loaded.
+    if (unit.unitType === UT_LAND_ARTILLERY) {
+      const firedAt = unit.missileTimerQueue[0];
+      if (firedAt === undefined) return null;
+      const elapsed = gameTick - firedAt;
+      return Math.max(
+        0,
+        Math.min(1, elapsed / this.config.landArtilleryReload()),
+      );
     }
 
     // Missile readiness (Silo / SAM)

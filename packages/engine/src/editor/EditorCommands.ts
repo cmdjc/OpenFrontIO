@@ -11,6 +11,12 @@ import {
 import { Game, Player, Unit } from "../game/Game";
 import { nearWaterTest } from "../game/NearWater";
 
+/** Whether a Coastal Battery could be built on the tile. */
+function hasBatteryWater(game: Game, tile: TileRef): boolean {
+  const range = game.config().coastalBatteryWaterRange();
+  return nearWaterTest(game.map(), tile, 0, range)(tile);
+}
+
 /**
  * Applies one scenario editor command (docs/ScenarioEditor.md) through the
  * same game methods play uses, so it makes the usual updates. Checks the
@@ -119,12 +125,7 @@ export function applyEditorCommand(
       }
       if (
         command.unit === UnitType.CoastalBattery &&
-        !nearWaterTest(
-          game.map(),
-          command.tile,
-          0,
-          game.config().coastalBatteryWaterRange(),
-        )(command.tile)
+        !hasBatteryWater(game, command.tile)
       ) {
         throw new Error(
           `a coastal battery needs water nearby, ${command.tile} has none`,
@@ -246,6 +247,10 @@ export function applyEditorCommand(
       // A port needs a shore, which an edit beside it can take away.
       for (const port of game.units(UnitType.Port)) {
         if (!game.isShore(port.tile())) port.delete(false);
+      }
+      // And a coastal battery needs its water.
+      for (const battery of game.units(UnitType.CoastalBattery)) {
+        if (!hasBatteryWater(game, battery.tile())) battery.delete(false);
       }
       return;
     }
