@@ -22,6 +22,7 @@ export const UT_HYDROGEN_BOMB = "Hydrogen Bomb" as const;
 export const UT_MIRV = "MIRV" as const;
 export const UT_SAM_MISSILE = "SAMMissile" as const;
 export const UT_SHELL = "Shell" as const;
+export const UT_ARTILLERY_STRIKE = "Artillery Strike" as const;
 export const UT_MIRV_WARHEAD = "MIRV Warhead" as const;
 export const UT_TRAIN = "Train" as const;
 
@@ -32,6 +33,8 @@ export const UT_FACTORY = "Factory" as const;
 export const UT_DEFENSE_POST = "Defense Post" as const;
 export const UT_SAM_LAUNCHER = "SAM Launcher" as const;
 export const UT_MISSILE_SILO = "Missile Silo" as const;
+export const UT_LAND_ARTILLERY = "Land Artillery" as const;
+export const UT_COASTAL_BATTERY = "Coastal Battery" as const;
 
 // ---------------------------------------------------------------------------
 // Derived sets
@@ -52,6 +55,8 @@ export const STRUCTURE_TYPES: ReadonlySet<string> = new Set([
   UT_DEFENSE_POST,
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
+  UT_LAND_ARTILLERY,
+  UT_COASTAL_BATTERY,
 ]);
 
 export const NUKE_TYPES: ReadonlySet<string> = new Set([
@@ -113,4 +118,7 @@ export const ALL_UNIT_TYPES = [
   UT_DESTROYER,
   UT_BATTLESHIP,
   UT_ARTILLERY,
+  UT_LAND_ARTILLERY,
+  UT_COASTAL_BATTERY,
+  UT_ARTILLERY_STRIKE,
 ] as const;
