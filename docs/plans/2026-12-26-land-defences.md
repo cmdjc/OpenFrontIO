@@ -5,7 +5,7 @@
 **Spec:** `docs/specs/2026-12-26-land-defences-design.md` (its numbers are binding).
 
 ## Progress
-- [ ] Task 1: Both buildings exist
+- [x] Task 1: Both buildings exist
 - [ ] Task 2: Coastal battery fires at ships
 - [ ] Task 3: Land Artillery shots
 - [ ] Task 4: Menus, aiming and editor
@@ -31,6 +31,8 @@ As in `docs/plans/2026-12-24-warship-classes.md`. Run `npm test -- --maxWorkers=
 - Follow every place `DefensePost` and `SAMLauncher` are handled (`grep`); Artillery ship shells and nukes affect both.
 - Tests: `tests/LandDefences.test.ts` — costs, placement accepted near water and refused inland, upgrade to 5 and no further, disabled units, capture.
 
+Done, merge a3bf34aa6. Added `UnitInfo.maxLevel` and `engine/src/game/NearWater.ts`. Buildings run a `NoOpExecution` until Tasks 2 and 3.
+
 ### Task 2: Coastal battery fires at ships
 - Create `engine/src/execution/CoastalBatteryExecution.ts` with a snapshot type; add to `structureExecution` and `ExecutionRegistry`.
 - Targets: hostile transports first, then nearest warship of any class, within 130. Reload `floor(40 / level)` ticks. Shells record the attacker only for ships.
@@ -44,6 +46,7 @@ As in `docs/plans/2026-12-24-warship-classes.md`. Run `npm test -- --maxWorkers=
 ### Task 4: Menus, aiming and editor
 - Build bar, build menu, tooltips, hotkeys, lobby and scenario disable lists, editor placement, tutorial exclusion (`SinglePlayerModal`), sounds.
 - Aiming a strike draws each loaded Land Artillery's radius and the 18-tile blast (`BuildPreviewController`); selecting a battery ghost draws range 130.
+- Left from Task 1: map render type lists (buildings are probably invisible until added), editor water and level-5 checks, `CrowdControlEffects.ts` structure list, bulk-upgrade prices past level 5, and the "nukes disabled" playlist modifier should disable Land Artillery and its strike.
 - Tests: menu entries, keybinds, disabled classes hidden, preview radii.
 
 ### Task 5: Artwork
