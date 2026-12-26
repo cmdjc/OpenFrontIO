@@ -109,11 +109,17 @@ function renderSection(
   `;
 }
 
-const unitOptions: { type: UnitType; translationKey: string }[] = [
+export const DISABLEABLE_UNIT_OPTIONS: {
+  type: UnitType;
+  translationKey: string;
+}[] = [
   { type: UnitType.City, translationKey: "unit_type.city" },
   { type: UnitType.DefensePost, translationKey: "unit_type.defense_post" },
   { type: UnitType.Port, translationKey: "unit_type.port" },
   { type: UnitType.Warship, translationKey: "unit_type.warship" },
+  { type: UnitType.Destroyer, translationKey: "unit_type.destroyer" },
+  { type: UnitType.Battleship, translationKey: "unit_type.battleship" },
+  { type: UnitType.Artillery, translationKey: "unit_type.artillery" },
   { type: UnitType.TransportShip, translationKey: "unit_type.boat" },
   { type: UnitType.MissileSilo, translationKey: "unit_type.missile_silo" },
   { type: UnitType.SAMLauncher, translationKey: "unit_type.sam_launcher" },
@@ -417,7 +423,7 @@ export class GameConfigSettings extends LitElement {
   }
 
   private renderUnitTypeOptions(disabledUnits: UnitType[]): TemplateResult[] {
-    return unitOptions.map(({ type, translationKey }) => {
+    return DISABLEABLE_UNIT_OPTIONS.map(({ type, translationKey }) => {
       const isEnabled = !disabledUnits.includes(type);
       return html`
         <button

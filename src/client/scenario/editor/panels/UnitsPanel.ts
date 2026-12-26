@@ -2,7 +2,11 @@
  * The units tool's options.
  */
 
-import { Structures, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  Structures,
+  UnitType,
+  Warships,
+} from "@openfront/engine-api/game/GameTypes";
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import "../../../components/OfIcon";
@@ -22,6 +26,9 @@ export const UNIT_NAMES: Record<UnitPick, string> = {
   [UnitType.Port]: "unit_type.port",
   [UnitType.Factory]: "unit_type.factory",
   [UnitType.Warship]: "unit_type.warship",
+  [UnitType.Destroyer]: "unit_type.destroyer",
+  [UnitType.Battleship]: "unit_type.battleship",
+  [UnitType.Artillery]: "unit_type.artillery",
 };
 
 const UNIT_ICONS: Record<UnitPick, OfIconName> = {
@@ -32,6 +39,9 @@ const UNIT_ICONS: Record<UnitPick, OfIconName> = {
   [UnitType.Port]: "port",
   [UnitType.Factory]: "factory",
   [UnitType.Warship]: "warship",
+  [UnitType.Destroyer]: "warship",
+  [UnitType.Battleship]: "warship",
+  [UnitType.Artillery]: "warship",
 };
 
 export const UNIT_PROBLEMS: Record<UnitProblem, string> = {
@@ -51,7 +61,7 @@ export function unitTypes(
   doc: ScenarioDocument,
 ): UnitPick[] {
   const disabled = doc.config.disabledUnits ?? [];
-  const types: UnitPick[] = [...Structures.types, UnitType.Warship];
+  const types: UnitPick[] = [...Structures.types, ...Warships.types];
   return types.filter((t) => !disabled.includes(t));
 }
 
@@ -72,7 +82,7 @@ export function renderUnitTool(ed: ScenarioEditor) {
   const doc = ed.doc!;
   const types = unitTypes(ed, doc);
   const picked = placedType(ed, doc);
-  const warship = picked === UnitType.Warship;
+  const warship = Warships.has(picked);
   const levels = !warship && picked !== UnitType.DefensePost;
   const unit = translateText("scenario_editor.unit_type");
   const owner = translateText("scenario_editor.warship_nation");

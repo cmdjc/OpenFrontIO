@@ -4,6 +4,7 @@ import {
   PlayerType,
   Relation,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { AllianceView } from "@openfront/engine-api/game/GameUpdates";
 import { UnitLike } from "@openfront/engine-api/game/ReadViews";
@@ -287,7 +288,7 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
       this.setVisible(true);
     } else if (!this.game.isLand(tile)) {
       const units = this.game
-        .units(UnitType.Warship, UnitType.TradeShip, UnitType.TransportShip)
+        .units(...Warships.types, UnitType.TradeShip, UnitType.TransportShip)
         .filter((u) => euclideanDistWorld(worldCoord, u.tile(), this.game) < 50)
         .sort(distSortUnitWorld(worldCoord, this.game));
 
@@ -402,6 +403,20 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
           <span>${player.totalUnitLevels(type)}</span>
         </div>`
       : "";
+  }
+
+  // Only the classes the player has, to keep the card short.
+  private renderShipClassCounts(player: PlayerView) {
+    const count = (type: UnitType, icon: string) =>
+      !this.game.config().isUnitDisabled(type) &&
+      player.totalUnitLevels(type) > 0
+        ? this.displayUnitCount(player, type, icon)
+        : "";
+    return [
+      count(UnitType.Destroyer, warshipIcon),
+      count(UnitType.Battleship, warshipIcon),
+      count(UnitType.Artillery, warshipIcon),
+    ];
   }
 
   private allianceExpirationText(alliance: AllianceView) {
@@ -797,9 +812,9 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
               ${allianceHtml ?? ""}
             </div>
             <!-- The six counts take 308px in a row; short of that, two rows
-                 of three. -->
+                 of three. Owned ship classes wrap onto another row. -->
             <div
-              class="flex gap-0.5 lg:gap-1 items-center mt-0.5 lg:@max-[460px]:basis-full lg:@max-[460px]:flex-wrap lg:@max-[308px]:max-w-38"
+              class="flex flex-wrap gap-0.5 lg:gap-1 items-center mt-0.5 lg:@max-[460px]:basis-full lg:@max-[308px]:max-w-38"
             >
               ${this.displayUnitCount(player, UnitType.City, cityIcon)}
               ${this.displayUnitCount(player, UnitType.Factory, factoryIcon)}
@@ -815,6 +830,7 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
                 samLauncherIcon,
               )}
               ${this.displayUnitCount(player, UnitType.Warship, warshipIcon)}
+              ${this.renderShipClassCounts(player)}
             </div>
           </div>
         </div>

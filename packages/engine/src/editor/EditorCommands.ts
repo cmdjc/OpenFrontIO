@@ -151,8 +151,9 @@ export function applyEditorCommand(
       if (!game.isWater(command.tile)) {
         throw new Error(`a warship needs water, tile ${command.tile} is not`);
       }
-      if (game.config().isUnitDisabled(UnitType.Warship)) {
-        throw new Error(`${UnitType.Warship} is disabled in this game`);
+      const shipType = command.shipType ?? UnitType.Warship;
+      if (game.config().isUnitDisabled(shipType)) {
+        throw new Error(`${shipType} is disabled in this game`);
       }
       if (warshipAt(game, command.tile) !== undefined) {
         throw new Error(`tile ${command.tile} already has a warship`);
@@ -160,7 +161,7 @@ export function applyEditorCommand(
       // Built as play builds it, but free, and on its tile rather than at a
       // port: it patrols around where the author put it.
       const gold = n.gold();
-      n.buildUnit(UnitType.Warship, command.tile, { patrolTile: command.tile });
+      n.buildUnit(shipType, command.tile, { patrolTile: command.tile });
       n.setGold(gold);
       return;
     }

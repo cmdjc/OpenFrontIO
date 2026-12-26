@@ -16,7 +16,11 @@ import {
   type ScenarioTeam,
   SetNationCommandSchema,
 } from "@openfront/engine-api/EditorCommands";
-import { Difficulty, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  Difficulty,
+  UnitType,
+  Warships,
+} from "@openfront/engine-api/game/GameTypes";
 import { GameConfigSchema, ID } from "@openfront/engine-api/Schemas";
 import { generateID } from "@openfront/shared/SharedUtil";
 import { z } from "zod";
@@ -219,6 +223,8 @@ export const ScenarioWarshipSchema = z.object({
   nation: ID,
   /** A water tile, which it patrols around once the game starts. */
   tile: z.int().nonnegative(),
+  /** The class of ship; absent for a Warship. */
+  shipType: z.enum(Warships.types).optional(),
 });
 export type ScenarioWarship = z.infer<typeof ScenarioWarshipSchema>;
 
@@ -226,9 +232,12 @@ export type ScenarioWarship = z.infer<typeof ScenarioWarshipSchema>;
 // every tick of the game.
 export const MAX_WARSHIPS = 1000;
 
-/** Whether the settings allow warships. */
-export function warshipsAllowed(config: ScenarioConfig): boolean {
-  return !config.disabledUnits?.includes(UnitType.Warship);
+/** Throws if the settings disable the ship's class. */
+function checkShipAllowed(config: ScenarioConfig, w: ScenarioWarship): void {
+  const type = w.shipType ?? UnitType.Warship;
+  if (config.disabledUnits?.includes(type)) {
+    throw new Error(`${type} is disabled in this scenario`);
+  }
 }
 
 /** Two nations allied from the start, by id, the lesser id first. */
@@ -410,15 +419,13 @@ function decode(stored: StoredScenarioDocument): ScenarioDocument {
   });
   // addWarship's rules, in one pass as well.
   const warships = stored.warships ?? [];
-  if (warships.length > 0 && !warshipsAllowed(doc.config)) {
-    throw new Error(`${UnitType.Warship} is disabled in this scenario`);
-  }
   doc.warships = warships
     .map((w) => ({ ...w }))
     .sort((a, b) => a.tile - b.tile);
   doc.warships.forEach((w, i) => {
     if (!ids.has(w.nation)) nationIndex(doc, w.nation);
     checkWarshipTile(doc, w.tile);
+    checkShipAllowed(doc.config, w);
     if (i > 0 && doc.warships[i - 1].tile === w.tile) {
       throw new Error(`tile ${w.tile} already has a warship`);
     }
@@ -730,9 +737,7 @@ export function addWarship(doc: ScenarioDocument, w: ScenarioWarship): void {
   if (warshipAt(doc, w.tile) !== undefined) {
     throw new Error(`tile ${w.tile} already has a warship`);
   }
-  if (!warshipsAllowed(doc.config)) {
-    throw new Error(`${UnitType.Warship} is disabled in this scenario`);
-  }
+  checkShipAllowed(doc.config, w);
   if (doc.warships.length >= MAX_WARSHIPS) {
     throw new Error(`a scenario has at most ${MAX_WARSHIPS} warships`);
   }

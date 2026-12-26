@@ -83,6 +83,27 @@ const buildTable: BuildItemDisplay[][] = [
       countable: true,
     },
     {
+      unitType: UnitType.Destroyer,
+      icon: warshipIcon,
+      description: "build_menu.desc.destroyer",
+      key: "unit_type.destroyer",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Battleship,
+      icon: warshipIcon,
+      description: "build_menu.desc.battleship",
+      key: "unit_type.battleship",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Artillery,
+      icon: warshipIcon,
+      description: "build_menu.desc.artillery",
+      key: "unit_type.artillery",
+      countable: true,
+    },
+    {
       unitType: UnitType.Port,
       icon: portIcon,
       description: "build_menu.desc.port",

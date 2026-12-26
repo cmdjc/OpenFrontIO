@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Structures } from "./game/GameTypes";
+import { Structures, Warships } from "./game/GameTypes";
 import { ID, SCENARIO_TEAMS } from "./Schemas";
 
 export { SCENARIO_TEAMS, type ScenarioTeam } from "./Schemas";
@@ -80,6 +80,8 @@ export const PlaceWarshipCommandSchema = z.object({
   type: z.literal("place_warship"),
   tile: Tile,
   nation: ID,
+  /** The class of ship; absent for a Warship. */
+  shipType: z.enum(Warships.types).optional(),
 });
 
 export const RemoveWarshipCommandSchema = z.object({

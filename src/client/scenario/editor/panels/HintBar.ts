@@ -3,7 +3,7 @@
  * the picked tool.
  */
 
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import { Warships } from "@openfront/engine-api/game/GameTypes";
 import { html } from "lit";
 import { translateText } from "../../../Utils";
 import type { ScenarioEditor } from "../../ScenarioEditor";
@@ -58,7 +58,7 @@ function hint(ed: ScenarioEditor): string {
         return translateText("scenario_editor.units_all_disabled");
       }
       return translateText(
-        placedType(ed, ed.doc!) === UnitType.Warship
+        Warships.has(placedType(ed, ed.doc!))
           ? "scenario_editor.hint_warship"
           : "scenario_editor.hint_structure",
       );

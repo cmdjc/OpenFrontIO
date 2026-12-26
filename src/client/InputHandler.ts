@@ -140,6 +140,9 @@ export function highlightTypesForUnit(
     case UnitType.HydrogenBomb:
       return [UnitType.MissileSilo, UnitType.SAMLauncher];
     case UnitType.Warship:
+    case UnitType.Destroyer:
+    case UnitType.Battleship:
+    case UnitType.Artillery:
       return [UnitType.Port];
     case UnitType.MIRV:
       return [UnitType.MissileSilo];
@@ -683,6 +686,9 @@ export class InputHandler {
       "buildAtomBomb",
       "buildHydrogenBomb",
       "buildWarship",
+      "buildDestroyer",
+      "buildBattleship",
+      "buildArtillery",
       "buildMIRV",
     ];
     buildKeybinds = buildKeybinds.map((i: string): string => {
@@ -1917,6 +1923,9 @@ export class InputHandler {
       { key: "buildAtomBomb", type: UnitType.AtomBomb },
       { key: "buildHydrogenBomb", type: UnitType.HydrogenBomb },
       { key: "buildWarship", type: UnitType.Warship },
+      { key: "buildDestroyer", type: UnitType.Destroyer },
+      { key: "buildBattleship", type: UnitType.Battleship },
+      { key: "buildArtillery", type: UnitType.Artillery },
       { key: "buildMIRV", type: UnitType.MIRV },
     ];
     for (const { key, type } of buildKeybinds) {
