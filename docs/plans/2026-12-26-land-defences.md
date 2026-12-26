@@ -6,7 +6,7 @@
 
 ## Progress
 - [x] Task 1: Both buildings exist
-- [ ] Task 2: Coastal battery fires at ships
+- [x] Task 2: Coastal battery fires at ships
 - [ ] Task 3: Land Artillery shots
 - [ ] Task 4: Menus, aiming and editor
 - [x] Task 5: Artwork
@@ -37,6 +37,8 @@ Done, merge a3bf34aa6. Added `UnitInfo.maxLevel` and `engine/src/game/NearWater.
 - Create `engine/src/execution/CoastalBatteryExecution.ts` with a snapshot type; add to `structureExecution` and `ExecutionRegistry`.
 - Targets: hostile transports first, then nearest warship of any class, within 130. Reload `floor(40 / level)` ticks. Shells record the attacker only for ships.
 - Tests: fires on each ship type; ignores trade ships, allies, out of range, under construction; level 2 fires twice as often; snapshot round trip.
+
+Done, merge 9ecb8edb4. Also shells docked hostile ships, per "any hostile ship". `coastalBatteryRange()` is in engine-lib `Config` for the aiming preview.
 
 ### Task 3: Land Artillery shots
 - Create `engine/src/execution/ArtilleryStrikeExecution.ts` (snapshotted); `canBuild(ArtilleryStrike, tile)` returns the nearest loaded Land Artillery within `150 + 25 * (level - 1)`, or false. Reload 200 ticks per building.
