@@ -9,9 +9,12 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import type { RendererConfig, UnitState } from "../../types";
 import {
   SMOOTHED_NUKE_TYPES,
+  UT_ARTILLERY,
   UT_ATOM_BOMB,
+  UT_BATTLESHIP,
   UT_CITY,
   UT_DEFENSE_POST,
+  UT_DESTROYER,
   UT_FACTORY,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
@@ -42,6 +45,8 @@ interface LightConfig {
   intensity: number;
 }
 
+const SHIP_LIGHT = { r: 0.9, g: 0.85, b: 0.7, radius: 10, intensity: 2.8 };
+
 const LIGHT_CONFIGS: Record<string, LightConfig> = {
   [UT_CITY]: { r: 1.0, g: 0.85, b: 0.5, radius: 18, intensity: 1.2 },
   [UT_PORT]: { r: 1.0, g: 0.75, b: 0.4, radius: 18, intensity: 1.2 },
@@ -51,7 +56,10 @@ const LIGHT_CONFIGS: Record<string, LightConfig> = {
   [UT_MISSILE_SILO]: { r: 1.0, g: 0.4, b: 0.2, radius: 18, intensity: 1.2 },
   [UT_TRANSPORT]: { r: 0.9, g: 0.8, b: 0.6, radius: 6, intensity: 2.7 },
   [UT_TRADE_SHIP]: { r: 0.9, g: 0.8, b: 0.6, radius: 6, intensity: 2.7 },
-  [UT_WARSHIP]: { r: 0.9, g: 0.85, b: 0.7, radius: 10, intensity: 2.8 },
+  [UT_WARSHIP]: SHIP_LIGHT,
+  [UT_DESTROYER]: SHIP_LIGHT,
+  [UT_BATTLESHIP]: SHIP_LIGHT,
+  [UT_ARTILLERY]: SHIP_LIGHT,
   [UT_ATOM_BOMB]: { r: 1.0, g: 0.9, b: 0.7, radius: 16, intensity: 1.1 },
   [UT_HYDROGEN_BOMB]: { r: 1.0, g: 0.95, b: 0.6, radius: 22, intensity: 1.3 },
   [UT_MIRV]: { r: 1.0, g: 0.9, b: 0.7, radius: 18, intensity: 1.2 },
