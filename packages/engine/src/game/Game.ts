@@ -284,6 +284,10 @@ export interface Unit extends UnitLike {
   // Warship veterancy
   /** Current veterancy level from warshipState (0 for non-warships). */
   veterancy(): number;
+  /** Remember the ship that last shelled this one; see lastAttack. */
+  recordAttacker(attacker: Unit): void;
+  /** Who recordAttacker last named, and on which tick. */
+  lastAttack(): { attacker: Unit; tick: Tick } | undefined;
   /** Record this warship destroying an enemy unit (drives veterancy gain). */
   recordKill(targetType: UnitType): void;
   /** Record this warship capturing a trade ship (drives veterancy gain). */
