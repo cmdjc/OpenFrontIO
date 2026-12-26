@@ -1,0 +1,53 @@
+# Land Artillery and Coastal Battery Implementation Plan
+
+> **For agentic workers:** superpowers:subagent-driven-development under dev-workflow: one worktree per task, Sonnet implementers, test first, review, `--no-ff` merge into `feat/land-defences`.
+
+**Spec:** `docs/specs/2026-12-26-land-defences-design.md` (its numbers are binding).
+
+## Progress
+- [ ] Task 1: Both buildings exist
+- [ ] Task 2: Coastal battery fires at ships
+- [ ] Task 3: Land Artillery shots
+- [ ] Task 4: Menus, aiming and editor
+- [ ] Task 5: Artwork
+- [ ] Task 6: Play check
+
+Order: 1 → (2, 3, 5 in parallel) → 4 → 6.
+
+## Global Constraints
+As in `docs/plans/2026-12-24-warship-classes.md`. Run `npm test -- --maxWorkers=4`; delete `static/` first if `build-prod` has run. No attribution lines in commits.
+
+## Review Focus
+1. A click outside every loaded Land Artillery's radius: nothing fires, no gold is taken (Task 3).
+2. The firing building is destroyed or captured after launch: the shell still lands, nothing crashes (Task 3).
+3. Two clicks before reload: one shot, one charge (Task 3).
+4. A battery whose owner allies with a ship's owner: it holds fire (Task 2).
+5. A captured battery or Land Artillery works for its new owner and does not inherit a ready shot (Tasks 2, 3).
+
+### Task 1: Both buildings exist
+- `UnitType.LandArtillery = "Land Artillery"`, `UnitType.CoastalBattery = "Coastal Battery"`, in `Structures`, appended to the packed type list, with stats keys, costs, build times, upgrade limits (level 5).
+- `UnitType.ArtilleryStrike = "Artillery Strike"` as a buildable attack costing 300_000, not yet launchable.
+- Coastal Battery spawns only on own land with water within 20 tiles.
+- Follow every place `DefensePost` and `SAMLauncher` are handled (`grep`); Artillery ship shells and nukes affect both.
+- Tests: `tests/LandDefences.test.ts` — costs, placement accepted near water and refused inland, upgrade to 5 and no further, disabled units, capture.
+
+### Task 2: Coastal battery fires at ships
+- Create `engine/src/execution/CoastalBatteryExecution.ts` with a snapshot type; add to `structureExecution` and `ExecutionRegistry`.
+- Targets: hostile transports first, then nearest warship of any class, within 130. Reload `floor(40 / level)` ticks. Shells record the attacker only for ships.
+- Tests: fires on each ship type; ignores trade ships, allies, out of range, under construction; level 2 fires twice as often; snapshot round trip.
+
+### Task 3: Land Artillery shots
+- Create `engine/src/execution/ArtilleryStrikeExecution.ts` (snapshotted); `canBuild(ArtilleryStrike, tile)` returns the nearest loaded Land Artillery within `150 + 25 * (level - 1)`, or false. Reload 200 ticks per building.
+- Impact, radius 18: delete buildings, relinquish land, apply `nukeDeathFactor` troop losses as for an atom bomb; no water conversion or fallout; alliance breaking and relations as `NukeExecution` does; message `events_display.artillery_strike`.
+- Tests: each effect, own and allied hits, Review Focus 1-3 and 5, SAMs ignore it.
+
+### Task 4: Menus, aiming and editor
+- Build bar, build menu, tooltips, hotkeys, lobby and scenario disable lists, editor placement, tutorial exclusion (`SinglePlayerModal`), sounds.
+- Aiming a strike draws each loaded Land Artillery's radius and the 18-tile blast (`BuildPreviewController`); selecting a battery ghost draws range 130.
+- Tests: menu entries, keybinds, disabled classes hidden, preview radii.
+
+### Task 5: Artwork
+- Original icons and structure sprites for both buildings, and a shell flight using the existing shell sprite. Test: each type has an icon and sprite; look at enlarged previews.
+
+### Task 6: Play check
+- All four checks; then in a solo game build both, sink a ship with the battery, shell a building with a strike, save screenshots to `../openfront-playcheck/`.
