@@ -17,7 +17,7 @@
 - [ ] Task 3: Return fire
 - [ ] Task 4: Artillery bombardment
 - [ ] Task 5: Build and control the new ships in the UI
-- [ ] Task 6: Sprites and map effects
+- [x] Task 6: Sprites and map effects
 - [ ] Task 7: End-to-end play check
 
 Order: 0 → 1 → (2, 5, 6 in parallel) → 3 → 4 → 7. Tasks 3 and 4 need 2.
@@ -167,6 +167,8 @@ A ship with `attacksShips`, patrolling, with no target, hit within the last 50 t
 - [ ] **Step 3:** Draw the sprites with visibly different silhouettes (narrow, broad, long-barrelled) and wire them.
 - [ ] **Step 4:** tests, typecheck, lint pass
 - [ ] **Step 5:** Commit `Add ship class artwork`
+
+Done, merge c37b1c837. Icons are wired into menus when Task 5 merges. The shader change (train cosmetic bound) has not been compiled on a GPU: check in Task 7.
 
 ### Task 7: End-to-end play check
 - [ ] `npm test`, `npm run typecheck`, `npm run lint`, `npm run build-prod`.
