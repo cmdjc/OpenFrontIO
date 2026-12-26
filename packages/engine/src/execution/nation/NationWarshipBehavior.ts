@@ -376,16 +376,20 @@ export class NationWarshipBehavior {
     }
   }
 
-  // Hostile ships with `tile` inside their own range
+  // Hostile ships that fight ships and have `tile` inside their own range
   private hostileWarshipsNear(tile: TileRef): number {
     const config = this.game.config();
-    const range = (type: UnitType) =>
-      config.shipStats(type as WarshipType).range;
+    const stats = (type: UnitType) => config.shipStats(type as WarshipType);
+    const fighting = Warships.types.filter((t) => stats(t).attacksShips);
     return this.game
-      .nearbyUnits(tile, Math.max(...Warships.types.map(range)), Warships.types)
+      .nearbyUnits(
+        tile,
+        Math.max(...fighting.map((t) => stats(t).range)),
+        fighting,
+      )
       .filter(
         ({ unit, distSquared }) =>
-          distSquared <= range(unit.type()) ** 2 &&
+          distSquared <= stats(unit.type()).range ** 2 &&
           unit.owner().canAttackPlayer(this.player, true),
       ).length;
   }
