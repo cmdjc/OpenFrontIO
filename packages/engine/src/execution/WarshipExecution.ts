@@ -248,15 +248,32 @@ export class WarshipExecution implements Execution {
     return nearest?.tile();
   }
 
+  private stats() {
+    // The class is one of Warships: that is all this execution builds or runs.
+    return this.mg.config().shipStats(this.warship.type() as WarshipType);
+  }
+
+  // Moves this ship makes this tick. An odd stepsPer2Ticks puts the spare
+  // move on even ticks.
+  private stepsThisTick(): number {
+    const { stepsPer2Ticks } = this.stats();
+    return Math.floor((stepsPer2Ticks + 1 - (this.mg.ticks() % 2)) / 2);
+  }
+
+  private shipTargetTypes(): UnitType[] {
+    return this.stats().attacksShips
+      ? [UnitType.TransportShip, ...Warships.types]
+      : [];
+  }
+
   private findRetreatAggroTarget(): Unit | undefined {
-    return this.findBestTarget([UnitType.TransportShip, ...Warships.types]);
+    return this.findBestTarget(this.shipTargetTypes());
   }
 
   private findTargetUnit(): Unit | undefined {
-    return this.findBestTarget(
-      [UnitType.TransportShip, ...Warships.types, UnitType.TradeShip],
-      true,
-    );
+    const types = this.shipTargetTypes();
+    if (this.stats().capturesTrade) types.push(UnitType.TradeShip);
+    return this.findBestTarget(types, true);
   }
 
   /**
@@ -274,10 +291,11 @@ export class WarshipExecution implements Execution {
     const mg = this.mg;
     const config = mg.config();
     const owner = this.warship.owner();
+    if (types.length === 0) return undefined;
 
     const ships = mg.nearbyUnits(
       this.warship.tile(),
-      config.warshipTargettingRange(),
+      this.stats().range,
       types,
     );
 
@@ -450,14 +468,23 @@ export class WarshipExecution implements Execution {
     }
 
     this.warship.setTargetTile(retreatPortTile);
-    const result = this.pathfinder.next(this.warship.tile(), retreatPortTile);
+    for (let i = this.stepsThisTick(); i > 0; i--) {
+      if (!this.retreatStep(retreatPortTile, dockingRadiusSq)) break;
+    }
+
+    return true;
+  }
+
+  // One move toward the port; false once there is nothing left to sail.
+  private retreatStep(portTile: TileRef, dockingRadiusSq: number): boolean {
+    const result = this.pathfinder.next(this.warship.tile(), portTile);
     switch (result.status) {
       case PathStatus.COMPLETE:
         this.warship.move(result.node);
-        if (result.node === retreatPortTile) {
+        if (result.node === portTile) {
           this.warship.setTargetTile(undefined);
         }
-        break;
+        return false;
       case PathStatus.NEXT:
         this.warship.move(result.node);
         break;
@@ -469,11 +496,13 @@ export class WarshipExecution implements Execution {
         if (newPort === undefined) {
           this.cancelRepairRetreat();
         }
-        break;
+        return false;
       }
     }
-
-    return true;
+    return (
+      this.mg.euclideanDistSquared(this.warship.tile(), portTile) >
+      dockingRadiusSq
+    );
   }
 
   private refreshRetreatPortTile(): boolean {
@@ -651,10 +680,10 @@ export class WarshipExecution implements Execution {
 
   private shootTarget() {
     this.warship.updateWarshipState({ isInCombat: true });
-    const shellAttackRate = this.mg.config().warshipShellAttackRate();
+    const shellAttackRate = this.stats().reloadTicks;
     if (this.mg.ticks() - this.lastShellAttack > shellAttackRate) {
       if (this.warship.targetUnit()?.type() !== UnitType.TransportShip) {
-        // Warships don't need to reload when attacking transport ships.
+        // Ships don't need to reload when attacking transport ships.
         this.lastShellAttack = this.mg.ticks();
       }
       this.mg.addExecution(
@@ -676,7 +705,8 @@ export class WarshipExecution implements Execution {
 
   private huntDownTradeShip() {
     this.warship.updateWarshipState({ isInCombat: true });
-    for (let i = 0; i < 2; i++) {
+    // Hunting sprints: two ticks' worth of moves every tick.
+    for (let i = this.stats().stepsPer2Ticks; i > 0; i--) {
       const target = this.warship.targetUnit()!;
       const targetTile = target.tile();
       const dist = this.mg.manhattanDist(this.warship.tile(), targetTile);
@@ -733,6 +763,12 @@ export class WarshipExecution implements Execution {
   }
 
   private patrol() {
+    for (let i = this.stepsThisTick(); i > 0; i--) {
+      this.patrolStep();
+    }
+  }
+
+  private patrolStep() {
     if (this.warship.targetTile() === undefined) {
       this.warship.setTargetTile(this.randomTile());
       if (this.warship.targetTile() === undefined) {

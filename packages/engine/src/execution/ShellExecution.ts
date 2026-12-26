@@ -111,6 +111,20 @@ export class ShellExecution implements Execution {
       );
     }
 
+    const shooter = this.ownerUnit.type();
+    // Defense posts fire shells too; only ships have a class.
+    if (Warships.has(shooter)) {
+      const { damagePercent } = this.mg.config().shipStats(shooter);
+      damageMultiplier = Math.floor((damageMultiplier * damagePercent) / 100);
+      const target = this.target.type();
+      if (
+        shooter === UnitType.Destroyer &&
+        (target === UnitType.Battleship || target === UnitType.Artillery)
+      ) {
+        damageMultiplier *= 2;
+      }
+    }
+
     return Math.round((baseDamage / 250) * damageMultiplier);
   }
 

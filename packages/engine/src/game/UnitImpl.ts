@@ -698,7 +698,7 @@ export class UnitImpl implements Unit {
    *  is NOT instantly healed — it heals toward the higher cap normally.
    *  No-op for non-warships or at the cap. */
   private increaseVeterancy(): void {
-    if (this._warshipState === undefined) {
+    if (this._warshipState === undefined || this._type === UnitType.Artillery) {
       return;
     }
     if (

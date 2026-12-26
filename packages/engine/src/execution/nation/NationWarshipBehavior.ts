@@ -6,6 +6,7 @@ import {
   PlayerType,
   UnitType,
   Warships,
+  WarshipType,
 } from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
@@ -375,15 +376,18 @@ export class NationWarshipBehavior {
     }
   }
 
+  // Hostile ships with `tile` inside their own range
   private hostileWarshipsNear(tile: TileRef): number {
+    const config = this.game.config();
+    const range = (type: UnitType) =>
+      config.shipStats(type as WarshipType).range;
     return this.game
-      .nearbyUnits(
-        tile,
-        this.game.config().warshipTargettingRange(),
-        Warships.types,
-      )
-      .filter(({ unit }) => unit.owner().canAttackPlayer(this.player, true))
-      .length;
+      .nearbyUnits(tile, Math.max(...Warships.types.map(range)), Warships.types)
+      .filter(
+        ({ unit, distSquared }) =>
+          distSquared <= range(unit.type()) ** 2 &&
+          unit.owner().canAttackPlayer(this.player, true),
+      ).length;
   }
 
   // Our warships on the same water whose patrol area includes `tile`

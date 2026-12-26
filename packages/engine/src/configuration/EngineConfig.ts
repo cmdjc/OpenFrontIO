@@ -8,6 +8,7 @@ import {
   TerraNullius,
   Tick,
   UnitType,
+  WarshipType,
 } from "@openfront/engine-api/game/GameTypes";
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
@@ -119,6 +120,19 @@ function terrainAttackBase(terrain: TerrainType): {
     default:
       throw new Error(`terrain type ${terrain} not supported`);
   }
+}
+
+export interface ShipStats {
+  /** How far it sees and shoots, in tiles. */
+  range: number;
+  reloadTicks: number;
+  /** Shell damage as an integer percent of a Warship's. */
+  damagePercent: number;
+  /** Moves per two ticks: 1 is every other tick, 2 every tick. */
+  stepsPer2Ticks: number;
+  /** Shoots ships and transports. */
+  attacksShips: boolean;
+  capturesTrade: boolean;
 }
 
 /**
@@ -765,6 +779,50 @@ export class EngineConfig extends Config {
 
   warshipShellAttackRate(): number {
     return 20;
+  }
+
+  /** Combat and movement numbers of a ship class. */
+  shipStats(type: WarshipType): ShipStats {
+    switch (type) {
+      case UnitType.Warship:
+        return {
+          range: this.warshipTargettingRange(),
+          reloadTicks: this.warshipShellAttackRate(),
+          damagePercent: 100,
+          stepsPer2Ticks: 2,
+          attacksShips: true,
+          capturesTrade: true,
+        };
+      case UnitType.Destroyer:
+        return {
+          range: 100,
+          reloadTicks: 15,
+          damagePercent: 60,
+          stepsPer2Ticks: 4,
+          attacksShips: true,
+          capturesTrade: true,
+        };
+      case UnitType.Battleship:
+        return {
+          range: 150,
+          reloadTicks: 20,
+          damagePercent: 160,
+          stepsPer2Ticks: 2,
+          attacksShips: true,
+          capturesTrade: false,
+        };
+      case UnitType.Artillery:
+        return {
+          range: 260,
+          reloadTicks: 150,
+          damagePercent: 0,
+          stepsPer2Ticks: 1,
+          attacksShips: false,
+          capturesTrade: false,
+        };
+      default:
+        assertNever(type);
+    }
   }
 
   warshipDockingRange(): number {
