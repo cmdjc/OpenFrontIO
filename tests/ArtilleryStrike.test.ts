@@ -86,10 +86,10 @@ function click(
   );
 }
 
-const shells = () => game.units(UnitType.Shell);
+const inFlight = () => game.units(STRIKE);
 const ready = (unit: Unit) => unit.missileTimerQueue().length === 0;
 
-/** Runs until every shell is down, returning the display messages. */
+/** Runs until every strike is down, returning the display messages. */
 function land() {
   const messages: {
     message: string;
@@ -102,7 +102,7 @@ function land() {
     const updates = game.executeNextTick();
     messages.push(...updates[GameUpdateType.DisplayEvent]);
     if (++ticks > 200) throw new Error("the shell never landed");
-  } while (ticks < 3 || shells().length > 0);
+  } while (ticks < 3 || inFlight().length > 0);
   return messages;
 }
 
@@ -210,8 +210,26 @@ describe("Artillery Strike firing", () => {
     executeTicks(game, 3);
 
     expect(player1.gold()).toBe(gold - PRICE);
-    expect(shells()).toHaveLength(1);
-    expect(shells()[0].tile()).toBe(artillery.tile());
+    expect(inFlight()).toHaveLength(1);
+    expect(inFlight()[0].tile()).toBe(artillery.tile());
+  });
+
+  // The client draws the burst for a strike deleted after reaching its target.
+  test("flies as a strike, which reaches its target, for 300k in all", () => {
+    const gold = player1.gold();
+    click(100, 100);
+    executeTicks(game, 3);
+    const [flying] = inFlight();
+    expect(flying.type()).toBe(STRIKE);
+    expect(game.units(UnitType.Shell)).toHaveLength(0);
+    expect(flying.reachedTarget()).toBe(false);
+
+    land();
+
+    expect(flying.isActive()).toBe(false);
+    expect(flying.reachedTarget()).toBe(true);
+    expect(flying.tile()).toBe(at(100, 100));
+    expect(player1.gold()).toBe(gold - PRICE);
   });
 
   test("a click outside every radius fires nothing and charges nothing", () => {
@@ -219,7 +237,7 @@ describe("Artillery Strike firing", () => {
     click(190, 100);
     executeTicks(game, 3);
 
-    expect(shells()).toHaveLength(0);
+    expect(inFlight()).toHaveLength(0);
     expect(player1.gold()).toBe(gold);
     expect(ready(artillery)).toBe(true);
   });
@@ -230,7 +248,7 @@ describe("Artillery Strike firing", () => {
     click(100, 100);
     executeTicks(game, 3);
 
-    expect(shells()).toHaveLength(1);
+    expect(inFlight()).toHaveLength(1);
     expect(player1.gold()).toBe(gold - PRICE);
   });
 
@@ -251,7 +269,7 @@ describe("Artillery Strike firing", () => {
     click(100, 100);
     executeTicks(game, 3);
 
-    expect(shells()).toHaveLength(1);
+    expect(inFlight()).toHaveLength(1);
   });
 
   test("a captured gun has to reload for its new owner", () => {
@@ -298,7 +316,7 @@ describe("Artillery Strike firing", () => {
     own(player2, 100, 100, 5);
     click(100, 100);
     executeTicks(game, 5);
-    expect(shells()).toHaveLength(1);
+    expect(inFlight()).toHaveLength(1);
 
     const restored = await expectSnapshotRoundTrip(game, "big_plains", 210);
 
@@ -479,7 +497,7 @@ describe("Artillery Strike diplomacy", () => {
     click(100, 100, player1, false);
     executeTicks(game, 3);
 
-    expect(shells()).toHaveLength(0);
+    expect(inFlight()).toHaveLength(0);
     expect(player1.gold()).toBe(gold);
     expect(player1.isAlliedWith(player2)).toBe(true);
   });

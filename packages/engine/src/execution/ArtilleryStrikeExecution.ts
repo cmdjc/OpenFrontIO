@@ -103,11 +103,9 @@ export class ArtilleryStrikeExecution implements Execution {
       return;
     }
 
-    this.player.removeGold(
-      this.mg.unitInfo(UnitType.ArtilleryStrike).cost(this.mg, this.player),
-    );
     gun.launch();
-    this.shell = this.player.buildUnit(UnitType.Shell, spawn, {});
+    // Building the flying strike is what pays for it.
+    this.shell = this.player.buildUnit(UnitType.ArtilleryStrike, spawn, {});
     breakAlliancesOverBlast(
       this.mg,
       this.player,
