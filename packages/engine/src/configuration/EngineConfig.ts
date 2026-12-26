@@ -13,7 +13,10 @@ import {
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
-import { Config } from "@openfront/engine-lib/configuration/Config";
+import {
+  Config,
+  COASTAL_BATTERY_WATER_RANGE,
+} from "@openfront/engine-lib/configuration/Config";
 import { exp, log, pow2 } from "@openfront/engine-lib/DetMath";
 import {
   assertNever,
@@ -833,7 +836,7 @@ export class EngineConfig extends Config {
 
   /** How close to water a Coastal Battery must be built. */
   coastalBatteryWaterRange(): number {
-    return 20;
+    return COASTAL_BATTERY_WATER_RANGE;
   }
 
   warshipDockingRange(): number {

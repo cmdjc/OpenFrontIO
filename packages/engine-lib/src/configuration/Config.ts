@@ -84,6 +84,11 @@ const OVERTIME_DEFAULTS = {
   dropPercentPerMinute: 2,
 };
 
+/** The level Land Artillery and Coastal Batteries stop at. */
+export const LAND_DEFENCE_MAX_LEVEL = 5;
+/** How close to water a Coastal Battery must be built. */
+export const COASTAL_BATTERY_WATER_RANGE = 20;
+
 export class Config {
   private unitInfoCache = new Map<UnitType, UnitInfo>();
   constructor(
@@ -195,6 +200,13 @@ export class Config {
   }
 
   isUnitDisabled(unitType: UnitType): boolean {
+    // A strike is a Land Artillery's shot, so it goes with its gun.
+    if (
+      unitType === UnitType.ArtilleryStrike &&
+      this.isUnitDisabled(UnitType.LandArtillery)
+    ) {
+      return true;
+    }
     return this._gameConfig.disabledUnits?.includes(unitType) ?? false;
   }
   instantBuild(): boolean {
@@ -269,14 +281,14 @@ export class Config {
         info = {
           constructionDuration: this.instantBuild() ? 0 : 10 * 10,
           upgradable: true,
-          maxLevel: 5,
+          maxLevel: LAND_DEFENCE_MAX_LEVEL,
         };
         break;
       case UnitType.CoastalBattery:
         info = {
           constructionDuration: this.instantBuild() ? 0 : 5 * 10,
           upgradable: true,
-          maxLevel: 5,
+          maxLevel: LAND_DEFENCE_MAX_LEVEL,
         };
         break;
       case UnitType.City:

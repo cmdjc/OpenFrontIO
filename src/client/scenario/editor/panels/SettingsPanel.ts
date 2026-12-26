@@ -34,6 +34,8 @@ export const DISABLEABLE_UNITS: [UnitType, string][] = [
   [UnitType.HydrogenBomb, "unit_type.hydrogen_bomb"],
   [UnitType.MIRV, "unit_type.mirv"],
   [UnitType.Factory, "unit_type.factory"],
+  [UnitType.LandArtillery, "unit_type.land_artillery"],
+  [UnitType.CoastalBattery, "unit_type.coastal_battery"],
 ];
 
 /** The game's alliance duration in minutes, when the settings don't set one. */

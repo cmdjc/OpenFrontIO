@@ -14,6 +14,7 @@
 import type { GhostPreviewData } from "../../types";
 import {
   SHIP_TYPES,
+  UT_ARTILLERY_STRIKE,
   UT_ATOM_BOMB,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
@@ -131,7 +132,10 @@ export class CrosshairPass {
     this.showBetrayalBadge =
       data !== null &&
       data.rangeWarning === "traitor" &&
-      (type === UT_MIRV || type === UT_ATOM_BOMB || type === UT_HYDROGEN_BOMB);
+      (type === UT_MIRV ||
+        type === UT_ATOM_BOMB ||
+        type === UT_HYDROGEN_BOMB ||
+        type === UT_ARTILLERY_STRIKE);
     if (data && (this.showCrosshair || this.showBetrayalBadge)) {
       this.centerX = data.tileX;
       this.centerY = data.tileY;

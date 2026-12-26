@@ -73,6 +73,8 @@ const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
 const missileSiloIcon = assetUrl("images/MissileSiloIconWhite.svg");
 const portIcon = assetUrl("images/PortIcon.svg");
 const samLauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
+const landArtilleryIcon = assetUrl("images/LandArtilleryIconWhite.svg");
+const coastalBatteryIcon = assetUrl("images/CoastalBatteryIconWhite.svg");
 const soldierIcon = assetUrl("images/SoldierIcon.svg");
 
 function euclideanDistWorld(
@@ -418,6 +420,21 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
       count(UnitType.Battleship, shipClassIcons[UnitType.Battleship]),
       count(UnitType.Artillery, shipClassIcons[UnitType.Artillery]),
     ];
+  }
+
+  // As with the ship classes, only the ones the player has.
+  private renderLandDefenceCounts(player: PlayerView) {
+    return (
+      [
+        [UnitType.LandArtillery, landArtilleryIcon],
+        [UnitType.CoastalBattery, coastalBatteryIcon],
+      ] as const
+    ).map(([type, icon]) =>
+      !this.game.config().isUnitDisabled(type) &&
+      player.totalUnitLevels(type) > 0
+        ? this.displayUnitCount(player, type, icon)
+        : "",
+    );
   }
 
   private allianceExpirationText(alliance: AllianceView) {
@@ -832,6 +849,7 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
               )}
               ${this.displayUnitCount(player, UnitType.Warship, warshipIcon)}
               ${this.renderShipClassCounts(player)}
+              ${this.renderLandDefenceCounts(player)}
             </div>
           </div>
         </div>

@@ -127,6 +127,14 @@ export const DISABLEABLE_UNIT_OPTIONS: {
   { type: UnitType.HydrogenBomb, translationKey: "unit_type.hydrogen_bomb" },
   { type: UnitType.MIRV, translationKey: "unit_type.mirv" },
   { type: UnitType.Factory, translationKey: "unit_type.factory" },
+  {
+    type: UnitType.LandArtillery,
+    translationKey: "unit_type.land_artillery",
+  },
+  {
+    type: UnitType.CoastalBattery,
+    translationKey: "unit_type.coastal_battery",
+  },
 ];
 
 const MAP_ICON = svg`<path

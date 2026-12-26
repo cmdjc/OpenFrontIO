@@ -22,6 +22,10 @@ import {
   Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { GameConfigSchema, ID } from "@openfront/engine-api/Schemas";
+import {
+  COASTAL_BATTERY_WATER_RANGE,
+  LAND_DEFENCE_MAX_LEVEL,
+} from "@openfront/engine-lib/configuration/Config";
 import { generateID } from "@openfront/shared/SharedUtil";
 import { z } from "zod";
 
@@ -674,6 +678,29 @@ export function isShore(doc: ScenarioDocument, tile: number): boolean {
   );
 }
 
+/** Whether water is close enough to the tile for a coastal battery. */
+export function hasBatteryWater(doc: ScenarioDocument, tile: number): boolean {
+  const { terrain, width, height } = doc;
+  const r = COASTAL_BATTERY_WATER_RANGE;
+  const x = tile % width;
+  const y = Math.floor(tile / width);
+  for (let dy = -r; dy <= r; dy++) {
+    if (y + dy < 0 || y + dy >= height) continue;
+    for (let dx = -r; dx <= r; dx++) {
+      if (x + dx < 0 || x + dx >= width || dx * dx + dy * dy > r * r) continue;
+      if (terrain[tile + dy * width + dx] === WATER) return true;
+    }
+  }
+  return false;
+}
+
+/** The level a structure of the type stops at, if it has a limit. */
+export function structureLevelCap(type: UnitType): number | undefined {
+  return type === UnitType.LandArtillery || type === UnitType.CoastalBattery
+    ? LAND_DEFENCE_MAX_LEVEL
+    : undefined;
+}
+
 /**
  * Throws unless the structure could stand in the document as it is, other
  * structures aside.
@@ -686,12 +713,19 @@ function checkStructure(doc: ScenarioDocument, s: ScenarioStructure): void {
   if (s.type === UnitType.Port && !isShore(doc, s.tile)) {
     throw new Error(`a port needs a shore tile, ${s.tile} is not`);
   }
+  if (s.type === UnitType.CoastalBattery && !hasBatteryWater(doc, s.tile)) {
+    throw new Error(`a coastal battery needs water nearby, ${s.tile} has none`);
+  }
   if (doc.config.disabledUnits?.includes(s.type)) {
     throw new Error(`${s.type} is disabled in this scenario`);
   }
   // The one structure Config doesn't make upgradable.
   if (s.level > 1 && s.type === UnitType.DefensePost) {
     throw new Error(`${s.type} has no levels`);
+  }
+  const cap = structureLevelCap(s.type);
+  if (cap !== undefined && s.level > cap) {
+    throw new Error(`${s.type} stops at level ${cap}`);
   }
 }
 

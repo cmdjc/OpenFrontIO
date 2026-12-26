@@ -188,6 +188,49 @@ describe("Land defence prices and building", () => {
   });
 });
 
+describe("Land defence bulk upgrades", () => {
+  beforeEach(async () => {
+    await init("half_land_half_ocean", { infiniteGold: false });
+    player1.addGold(100_000_000n);
+  });
+
+  test.each(buildings)("%s is priced no further than level 5", (type) => {
+    const building = build(type);
+    const offered = () =>
+      player1.buildableUnits(building.tile(), [type])[0].upgradeCosts;
+
+    expect(offered()).toHaveLength(4);
+    building.increaseLevel();
+    building.increaseLevel();
+    expect(offered()).toEqual([prices[type], prices[type] * 2n]);
+  });
+});
+
+describe("Land defences in the scenario editor", () => {
+  beforeEach(async () => {
+    await init();
+  });
+
+  test("a battery goes with the water painted over", () => {
+    const battery = build(UnitType.CoastalBattery);
+    const city = build(UnitType.City, 6, 3);
+    // Every water tile becomes land.
+    const water: number[] = [];
+    game.map().forEachTile((t) => {
+      if (game.isWater(t)) water.push(t);
+    });
+
+    applyEditorCommand(game, {
+      type: "set_terrain",
+      tiles: water,
+      terrain: water.map(() => 0x85),
+    });
+
+    expect(battery.isActive()).toBe(false);
+    expect(city.isActive()).toBe(true);
+  });
+});
+
 describe("Coastal Battery placement", () => {
   // Needs a map with land further than 20 tiles from water.
   beforeAll(async () => {

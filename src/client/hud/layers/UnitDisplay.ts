@@ -44,6 +44,7 @@ interface BuildNeeds {
   gold: Gold;
   hasSilo: boolean;
   hasPort: boolean;
+  hasGun: boolean;
 }
 
 // Look. Sizes, colours, radii and spacing of each part live here, so a
@@ -163,7 +164,12 @@ export class UnitDisplay extends LitElement implements Controller {
   public inputHandler: InputHandler;
   private playerBuildables: BuildableUnit[] | null = null;
   // What this render builds from, read once in willUpdate().
-  private needs: BuildNeeds = { gold: 0n, hasSilo: false, hasPort: false };
+  private needs: BuildNeeds = {
+    gold: 0n,
+    hasSilo: false,
+    hasPort: false,
+    hasGun: false,
+  };
   // drawnState() as of the bar's last render, whatever asked for it.
   private lastDrawnState: string | null = null;
   // A measure of the hidden actions waits for the next frame.
@@ -704,6 +710,7 @@ export class UnitDisplay extends LitElement implements Controller {
       gold: player?.gold() ?? 0n,
       hasSilo: (player?.units(UnitType.MissileSilo).length ?? 0) > 0,
       hasPort: (player?.units(UnitType.Port).length ?? 0) > 0,
+      hasGun: (player?.units(UnitType.LandArtillery).length ?? 0) > 0,
     };
   }
 
@@ -722,6 +729,9 @@ export class UnitDisplay extends LitElement implements Controller {
       case UnitType.Artillery:
         if (!needs.hasPort) return "locked";
         break;
+      case UnitType.ArtilleryStrike:
+        if (!needs.hasGun) return "locked";
+        break;
     }
     return this.cost(item) <= needs.gold ? "ready" : "poor";
   }
@@ -736,10 +746,13 @@ export class UnitDisplay extends LitElement implements Controller {
     state: Exclude<BuildState, "ready">,
   ): string {
     if (state === "poor") return translateText("build_menu.not_enough_money");
+    let launcher = "unit_type.missile_silo";
+    if (Warships.has(item)) launcher = "unit_type.port";
+    if (item === UnitType.ArtilleryStrike) {
+      launcher = "unit_type.land_artillery";
+    }
     return translateText("build_menu.requires", {
-      unit: translateText(
-        Warships.has(item) ? "unit_type.port" : "unit_type.missile_silo",
-      ),
+      unit: translateText(launcher),
     });
   }
 
@@ -795,6 +808,7 @@ export class UnitDisplay extends LitElement implements Controller {
       this.game.inSpawnPhase(),
       player.isAlive(),
       needs.hasSilo,
+      needs.hasGun,
       this.uiState?.ghostStructure,
       this._cities,
       this._factories,
@@ -962,7 +976,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._landArtillery,
               UnitType.LandArtillery,
               "land_artillery",
-              "",
+              this.getHotkey("buildLandArtillery", ""),
               needs,
             )}
             ${this.renderUnitItem(
@@ -970,7 +984,7 @@ export class UnitDisplay extends LitElement implements Controller {
               this._coastalBattery,
               UnitType.CoastalBattery,
               "coastal_battery",
-              "",
+              this.getHotkey("buildCoastalBattery", ""),
               needs,
             )}
             ${this.renderUnitItem(
@@ -978,7 +992,7 @@ export class UnitDisplay extends LitElement implements Controller {
               null,
               UnitType.ArtilleryStrike,
               "artillery_strike",
-              "",
+              this.getHotkey("buildArtilleryStrike", ""),
               needs,
             )}
           </div>

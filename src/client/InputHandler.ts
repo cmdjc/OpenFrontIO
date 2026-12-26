@@ -146,6 +146,8 @@ export function highlightTypesForUnit(
       return [UnitType.Port];
     case UnitType.MIRV:
       return [UnitType.MissileSilo];
+    case UnitType.ArtilleryStrike:
+      return [UnitType.LandArtillery];
     default:
       return [unitType];
   }
@@ -690,6 +692,9 @@ export class InputHandler {
       "buildBattleship",
       "buildArtillery",
       "buildMIRV",
+      "buildLandArtillery",
+      "buildCoastalBattery",
+      "buildArtilleryStrike",
     ];
     buildKeybinds = buildKeybinds.map((i: string): string => {
       return this.keybinds[i];
@@ -1927,6 +1932,9 @@ export class InputHandler {
       { key: "buildBattleship", type: UnitType.Battleship },
       { key: "buildArtillery", type: UnitType.Artillery },
       { key: "buildMIRV", type: UnitType.MIRV },
+      { key: "buildLandArtillery", type: UnitType.LandArtillery },
+      { key: "buildCoastalBattery", type: UnitType.CoastalBattery },
+      { key: "buildArtilleryStrike", type: UnitType.ArtilleryStrike },
     ];
     for (const { key, type } of buildKeybinds) {
       if (this.keybindMatchesEvent({ code, shiftKey }, this.keybinds[key]))

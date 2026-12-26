@@ -151,6 +151,9 @@ const TUTORIAL_DISABLED_UNITS: UnitType[] = [
   UnitType.Destroyer,
   UnitType.Battleship,
   UnitType.Artillery,
+  UnitType.LandArtillery,
+  UnitType.CoastalBattery,
+  UnitType.ArtilleryStrike,
 ];
 
 const DEFAULT_OPTIONS = {
