@@ -1351,6 +1351,7 @@
     "alliance_renewed": "Your alliance with {name} has been renewed",
     "alliance_request_sent": "Alliance request sent to {name}.",
     "alliance_request_status": "{name} {status} your alliance request",
+    "artillery_destroyed": "{name}'s artillery destroyed your {unit}",
     "atom_bomb_detonated": "{name} - atom bomb detonated",
     "atom_bomb_inbound": "{name} - atom bomb inbound",
     "atom_bomb_inbound_count": "{name} - {count, plural, other {# atom bombs}} inbound",

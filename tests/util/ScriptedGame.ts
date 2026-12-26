@@ -361,6 +361,7 @@ function buildWarshipIntent(
   game: Game,
   p: Player,
   rand: PseudoRandom,
+  unit: UnitType = UnitType.Warship,
 ): Intent | null {
   const ports = p
     .units(UnitType.Port)
@@ -368,10 +369,10 @@ function buildWarshipIntent(
   const port = pick(rand, ports);
   if (port === null) return null;
   const water = nearbyWater(game, port.tile(), rand);
-  if (water === null || p.canBuild(UnitType.Warship, water) === false) {
+  if (water === null || p.canBuild(unit, water) === false) {
     return null;
   }
-  return { type: "build_unit", unit: UnitType.Warship, tile: water };
+  return { type: "build_unit", unit, tile: water };
 }
 
 function launchBombIntent(
@@ -510,7 +511,16 @@ function playIntent(game: Game, p: Player, rand: PseudoRandom): Intent | null {
     case 6:
       return buildStructureIntent(game, p, rand);
     case 7:
-      return buildWarshipIntent(game, p, rand);
+      // One Artillery per player, so its shells get exercised too.
+      return buildWarshipIntent(
+        game,
+        p,
+        rand,
+        p.units(UnitType.Warship).length > 0 &&
+          p.units(UnitType.Artillery).length === 0
+          ? UnitType.Artillery
+          : UnitType.Warship,
+      );
     case 8:
       return launchBombIntent(game, p, rand, other);
     case 9: {
