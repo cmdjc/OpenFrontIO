@@ -4,6 +4,7 @@ import {
   UnitType,
   WarshipType,
 } from "@openfront/engine-api/game/GameTypes";
+import { MoveWarshipExecution } from "@openfront/engine/execution/MoveWarshipExecution";
 import { ShellExecution } from "@openfront/engine/execution/ShellExecution";
 import { WarshipExecution } from "@openfront/engine/execution/WarshipExecution";
 import { Game, Player, Unit } from "@openfront/engine/game/Game";
@@ -198,6 +199,36 @@ describe("Ship return fire", () => {
       executeTicks(game, 1);
 
       expect(game.euclideanDistSquared(home, ship.tile())).toBeLessThan(before);
+    });
+
+    test("a fresh move order wins over return fire for 50 ticks", () => {
+      const newHome = game.ref(8, 1);
+      patrolTo(newHome);
+      const ship = buildShip(UnitType.Destroyer, 8, 8);
+      const attacker = enemy();
+      executeTicks(game, 1);
+      ship.recordAttacker(attacker);
+      game.addExecution(
+        new MoveWarshipExecution(player1, [ship.id()], newHome),
+      );
+      // The ship ticks once more before the order is applied.
+      executeTicks(game, 1);
+
+      let distance = game.euclideanDistSquared(newHome, ship.tile());
+      for (let i = 0; i < 50; i++) {
+        ship.recordAttacker(attacker);
+        game.executeNextTick();
+        const next = game.euclideanDistSquared(newHome, ship.tile());
+        expect(next).toBeLessThanOrEqual(distance);
+        distance = next;
+      }
+      expect(ship.tile()).toBe(newHome);
+
+      for (let i = 0; i < 5; i++) {
+        ship.recordAttacker(attacker);
+        game.executeNextTick();
+      }
+      expect(ship.tile()).not.toBe(newHome);
     });
 
     test("retreating Destroyers do not close in", () => {

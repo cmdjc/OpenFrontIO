@@ -161,7 +161,9 @@ export class WarshipExecution implements Execution {
     const returnFireTicks = 50;
     const { attacksShips, range } = this.stats();
     const hit = this.warship.lastAttack();
-    if (!attacksShips || hit === undefined) return undefined;
+    if (!attacksShips || hit === undefined || this.recentlyMovedByPlayer()) {
+      return undefined;
+    }
     const { attacker, tick } = hit;
     const owner = this.warship.owner();
     if (
@@ -257,11 +259,7 @@ export class WarshipExecution implements Execution {
     if (this.warship.owner().inDoomsdayClock()) {
       return false;
     }
-    const manualMoveRetreatDisabledDuration = 50;
-    if (
-      this.mg.ticks() - this.lastManualMoveTickRetreatDisabled <
-      manualMoveRetreatDisabledDuration
-    ) {
+    if (this.recentlyMovedByPlayer()) {
       return false;
     }
     // Percentage of (veterancy-adjusted) max health, so a tougher veteran ship
@@ -276,6 +274,15 @@ export class WarshipExecution implements Execution {
     }
     const ports = this.warship.owner().units(UnitType.Port);
     return ports.length > 0;
+  }
+
+  // A fresh move order wins over retreating and returning fire for a while.
+  private recentlyMovedByPlayer(): boolean {
+    const manualMoveOverrideTicks = 50;
+    return (
+      this.mg.ticks() - this.lastManualMoveTickRetreatDisabled <
+      manualMoveOverrideTicks
+    );
   }
 
   private findNearestPort(): TileRef | undefined {
