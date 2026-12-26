@@ -7,6 +7,7 @@ import { ArtilleryShellExecutionSnapshot } from "../execution/ArtilleryShellExec
 import { AttackExecutionSnapshot } from "../execution/AttackExecution";
 import { BoatRetreatExecutionSnapshot } from "../execution/BoatRetreatExecution";
 import { CityExecutionSnapshot } from "../execution/CityExecution";
+import { CoastalBatteryExecutionSnapshot } from "../execution/CoastalBatteryExecution";
 import { ConstructionExecutionSnapshot } from "../execution/ConstructionExecution";
 import { CrowdControlExecutionSnapshot } from "../execution/CrowdControlExecution";
 import { DefensePostExecutionSnapshot } from "../execution/DefensePostExecution";
@@ -66,6 +67,7 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   ConstructionExecutionSnapshot,
   CrowdControlExecutionSnapshot,
   DefensePostExecutionSnapshot,
+  CoastalBatteryExecutionSnapshot,
   DeleteUnitExecutionSnapshot,
   DonateGoldExecutionSnapshot,
   DonateTroopsExecutionSnapshot,
