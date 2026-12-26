@@ -7,7 +7,7 @@
 ## Progress
 - [x] Task 1: Both buildings exist
 - [x] Task 2: Coastal battery fires at ships
-- [ ] Task 3: Land Artillery shots
+- [x] Task 3: Land Artillery shots
 - [ ] Task 4: Menus, aiming and editor
 - [x] Task 5: Artwork
 - [ ] Task 6: Play check
@@ -45,10 +45,13 @@ Done, merge 9ecb8edb4. Also shells docked hostile ships, per "any hostile ship".
 - Impact, radius 18: delete buildings, relinquish land, apply `nukeDeathFactor` troop losses as for an atom bomb; no water conversion or fallout; alliance breaking and relations as `NukeExecution` does; message `events_display.artillery_strike`.
 - Tests: each effect, own and allied hits, Review Focus 1-3 and 5, SAMs ignore it.
 
+Done, merge fa29441d8. Shared blast code moved to `execution/BlastEffects.ts`. Troops aboard transports are lost as with an atom bomb.
+
 ### Task 4: Menus, aiming and editor
 - Build bar, build menu, tooltips, hotkeys, lobby and scenario disable lists, editor placement, tutorial exclusion (`SinglePlayerModal`), sounds.
 - Aiming a strike draws each loaded Land Artillery's radius and the 18-tile blast (`BuildPreviewController`); selecting a battery ghost draws range 130.
 - Left from Task 1: map render type lists (buildings are probably invisible until added), editor water and level-5 checks, `CrowdControlEffects.ts` structure list, bulk-upgrade prices past level 5, and the "nukes disabled" playlist modifier should disable Land Artillery and its strike.
+- Launch is the normal `build_unit` intent with `ArtilleryStrike`; `allowBetrayal` works as for bombs. A gun is loaded only when `missileTimerQueue().length === 0` (not `isInCooldown()`). Draw with `config.landArtilleryRange(level)`, `artilleryStrikeRadius()`, `coastalBatteryRange()`.
 - Tests: menu entries, keybinds, disabled classes hidden, preview radii.
 
 ### Task 5: Artwork
