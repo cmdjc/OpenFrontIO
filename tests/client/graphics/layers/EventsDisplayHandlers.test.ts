@@ -31,6 +31,7 @@ vi.mock("../../../../src/client/Utils", () => ({
     const translations: Record<string, string> = {
       "unit_type.atom_bomb": "Atom Bomb",
       "unit_type.boat": "Boat",
+      "unit_type.sam_launcher": "SAM Launcher",
     };
     const text = translations[key] ?? key;
     return params ? `${text} ${JSON.stringify(params)}` : text;
@@ -528,6 +529,20 @@ describe("EventsDisplay handlers", () => {
   });
 
   describe("onDisplayMessageEvent", () => {
+    it("translates the building named in an Artillery message", () => {
+      ed.onDisplayMessageEvent({
+        type: GameUpdateType.DisplayEvent,
+        message: "events_display.artillery_destroyed",
+        messageType: MessageType.UNIT_DESTROYED,
+        playerID: 1,
+        params: { name: "Raider", unit: "unit_type.sam_launcher" },
+      });
+
+      expect(events().map((event) => event.description)).toEqual([
+        'events_display.artillery_destroyed {"name":"Raider","unit":"SAM Launcher"}',
+      ]);
+    });
+
     it("translates unit names in event parameters", () => {
       ed.onDisplayMessageEvent({
         type: GameUpdateType.DisplayEvent,

@@ -1,5 +1,6 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
+  Structures,
   UnitType,
   Warships,
   WarshipType,
@@ -36,6 +37,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { ArtilleryShellExecution } from "./ArtilleryShellExecution";
 import { ShellExecution } from "./ShellExecution";
 
 export class WarshipExecution implements Execution {
@@ -147,6 +149,10 @@ export class WarshipExecution implements Execution {
     if (this.warship.targetUnit()?.type() === UnitType.TradeShip) {
       this.huntDownTradeShip();
       return;
+    }
+
+    if (this.warship.type() === UnitType.Artillery) {
+      this.bombard();
     }
 
     const attacker = this.outrangingAttacker();
@@ -762,6 +768,39 @@ export class WarshipExecution implements Execution {
         return;
       }
     }
+  }
+
+  // Fires on the nearest enemy building in range, once per reload.
+  private bombard(): void {
+    const { range, reloadTicks } = this.stats();
+    if (this.mg.ticks() - this.lastShellAttack <= reloadTicks) return;
+
+    const owner = this.warship.owner();
+    const buildings = this.mg.nearbyUnits(
+      this.warship.tile(),
+      range,
+      Structures.types,
+      undefined,
+      true,
+    );
+    const nearest = findMinimumBy(
+      buildings,
+      (b) => b.distSquared,
+      ({ unit }) =>
+        unit.owner() !== owner && owner.canAttackPlayer(unit.owner(), true),
+    );
+    if (nearest === null) return;
+
+    this.lastShellAttack = this.mg.ticks();
+    this.warship.updateWarshipState({ isInCombat: true });
+    this.mg.addExecution(
+      new ArtilleryShellExecution(
+        this.warship.tile(),
+        owner,
+        this.warship,
+        nearest.unit,
+      ),
+    );
   }
 
   private huntDownTradeShip() {
