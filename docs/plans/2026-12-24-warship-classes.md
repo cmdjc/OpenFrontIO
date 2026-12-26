@@ -13,7 +13,7 @@
 ## Progress
 - [x] Task 0: Tooling and baseline
 - [x] Task 1: Ship types exist and behave like ships
-- [ ] Task 2: Class stats and combat rules
+- [x] Task 2: Class stats and combat rules
 - [ ] Task 3: Return fire
 - [ ] Task 4: Artillery bombardment
 - [ ] Task 5: Build and control the new ships in the UI
@@ -103,6 +103,8 @@ Done, merge 714ed9764. Also landed here: build-bar tiles (reusing the Warship ic
 - [ ] **Step 3:** Implement `shipStats` and read it in place of the `warship*` calls.
 - [ ] **Step 4:** tests, typecheck, lint pass
 - [ ] **Step 5:** Commit `Give each ship class its own stats and combat rules`
+
+Done, merge b363e8a80. Artillery is left out of the hostile fleet a nation sizes its sea-lane squad against. Artillery moves on even ticks only.
 
 ### Task 3: Return fire
 **Files:** Modify `Game.ts`, `UnitImpl.ts` (and its snapshot), `ShellExecution.ts`, `WarshipExecution.ts`; Test `tests/ShipReturnFire.test.ts`
