@@ -9,7 +9,7 @@
 - [ ] Task 2: Coastal battery fires at ships
 - [ ] Task 3: Land Artillery shots
 - [ ] Task 4: Menus, aiming and editor
-- [ ] Task 5: Artwork
+- [x] Task 5: Artwork
 - [ ] Task 6: Play check
 
 Order: 1 → (2, 3, 5 in parallel) → 4 → 6.
@@ -51,6 +51,8 @@ Done, merge a3bf34aa6. Added `UnitInfo.maxLevel` and `engine/src/game/NearWater.
 
 ### Task 5: Artwork
 - Original icons and structure sprites for both buildings, and a shell flight using the existing shell sprite. Test: each type has an icon and sprite; look at enlarged previews.
+
+Done, merge 230f2ef08. The client expects a strike in flight to be a moving unit of type `Artillery Strike`, deleted with `reachedTarget` on impact (check against Task 3). No reload bar on either building.
 
 ### Task 6: Play check
 - All four checks; then in a solo game build both, sink a ship with the battery, shell a building with a strike, save screenshots to `../openfront-playcheck/`.
