@@ -39,9 +39,9 @@ const UNIT_ICONS: Record<UnitPick, OfIconName> = {
   [UnitType.Port]: "port",
   [UnitType.Factory]: "factory",
   [UnitType.Warship]: "warship",
-  [UnitType.Destroyer]: "warship",
-  [UnitType.Battleship]: "warship",
-  [UnitType.Artillery]: "warship",
+  [UnitType.Destroyer]: "destroyer",
+  [UnitType.Battleship]: "battleship",
+  [UnitType.Artillery]: "artillery",
 };
 
 export const UNIT_PROBLEMS: Record<UnitProblem, string> = {

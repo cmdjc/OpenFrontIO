@@ -12,7 +12,7 @@ import path from "node:path";
 import { inflateSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OF_ICONS } from "../src/client/components/OfIcon";
-import { shipClassIcons } from "../src/client/hud/layers/BuildMenu";
+import { shipClassIcons } from "../src/client/hud/ShipClassIcons";
 import { loadAllSprites } from "../src/client/hud/SpriteLoader";
 import { BarPass } from "../src/client/render/gl/passes/BarPass";
 import { CrosshairPass } from "../src/client/render/gl/passes/CrosshairPass";

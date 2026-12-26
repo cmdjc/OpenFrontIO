@@ -49,10 +49,11 @@ import {
   getPlayerIcons,
   IMAGE_ICON_KIND,
 } from "../PlayerIcons";
+import { shipClassIcons } from "../ShipClassIcons";
 import { ShowPlayerChatEvent } from "./ChatModal";
 import { ShowPlayerEmojiMenuEvent } from "./EmojiTable";
-import { ImmunityBarVisibleEvent } from "./ImmunityTimer";
 import "./RelationSmiley";
+import { ImmunityBarVisibleEvent } from "./ImmunityTimer";
 import { CloseRadialMenuEvent } from "./RadialMenu";
 import { SpawnBarVisibleEvent } from "./SpawnTimer";
 import { visiblePlayerCard } from "./VisiblePlayerCard";
@@ -413,9 +414,9 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
         ? this.displayUnitCount(player, type, icon)
         : "";
     return [
-      count(UnitType.Destroyer, warshipIcon),
-      count(UnitType.Battleship, warshipIcon),
-      count(UnitType.Artillery, warshipIcon),
+      count(UnitType.Destroyer, shipClassIcons[UnitType.Destroyer]),
+      count(UnitType.Battleship, shipClassIcons[UnitType.Battleship]),
+      count(UnitType.Artillery, shipClassIcons[UnitType.Artillery]),
     ];
   }
 

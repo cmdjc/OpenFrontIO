@@ -148,6 +148,9 @@ const TUTORIAL_DISABLED_UNITS: UnitType[] = [
   UnitType.SAMLauncher,
   UnitType.HydrogenBomb,
   UnitType.MIRV,
+  UnitType.Destroyer,
+  UnitType.Battleship,
+  UnitType.Artillery,
 ];
 
 const DEFAULT_OPTIONS = {

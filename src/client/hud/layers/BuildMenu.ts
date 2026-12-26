@@ -26,13 +26,8 @@ import {
 } from "../../Transport";
 import { UIState } from "../../UIState";
 import { GameView } from "../../view";
+import { shipClassIcons } from "../ShipClassIcons";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
-/** Icons of the ship classes beyond the Warship. */
-export const shipClassIcons = {
-  [UnitType.Destroyer]: assetUrl("images/ShipDestroyerIconWhite.svg"),
-  [UnitType.Battleship]: assetUrl("images/ShipBattleshipIconWhite.svg"),
-  [UnitType.Artillery]: assetUrl("images/ShipArtilleryIconWhite.svg"),
-};
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
 const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
@@ -84,21 +79,21 @@ const buildTable: BuildItemDisplay[][] = [
     },
     {
       unitType: UnitType.Destroyer,
-      icon: warshipIcon,
+      icon: shipClassIcons[UnitType.Destroyer],
       description: "build_menu.desc.destroyer",
       key: "unit_type.destroyer",
       countable: true,
     },
     {
       unitType: UnitType.Battleship,
-      icon: warshipIcon,
+      icon: shipClassIcons[UnitType.Battleship],
       description: "build_menu.desc.battleship",
       key: "unit_type.battleship",
       countable: true,
     },
     {
       unitType: UnitType.Artillery,
-      icon: warshipIcon,
+      icon: shipClassIcons[UnitType.Artillery],
       description: "build_menu.desc.artillery",
       key: "unit_type.artillery",
       countable: true,

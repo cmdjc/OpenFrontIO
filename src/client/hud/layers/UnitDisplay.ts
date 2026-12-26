@@ -904,7 +904,7 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "warship",
+              "destroyer",
               this._destroyers,
               UnitType.Destroyer,
               "destroyer",
@@ -912,7 +912,7 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "warship",
+              "battleship",
               this._battleships,
               UnitType.Battleship,
               "battleship",
@@ -920,7 +920,7 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "warship",
+              "artillery",
               this._artillery,
               UnitType.Artillery,
               "artillery",
