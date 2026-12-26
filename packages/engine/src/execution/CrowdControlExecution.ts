@@ -54,6 +54,8 @@ const STRUCTURES = [
   UnitType.DefensePost,
   UnitType.SAMLauncher,
   UnitType.MissileSilo,
+  UnitType.LandArtillery,
+  UnitType.CoastalBattery,
 ] as const;
 
 export class CrowdControlExecution implements Execution {
@@ -307,9 +309,12 @@ export class CrowdControlExecution implements Execution {
   }
 
   private renovate(random: PseudoRandom): void {
-    const upgradable = this.structures().filter(
-      (u) => this.mg.unitInfo(u.type()).upgradable === true,
-    );
+    const upgradable = this.structures().filter((u) => {
+      const info = this.mg.unitInfo(u.type());
+      return (
+        info.upgradable === true && u.level() < (info.maxLevel ?? Infinity)
+      );
+    });
     if (upgradable.length === 0) return;
     random.randElement(upgradable).increaseLevel();
   }

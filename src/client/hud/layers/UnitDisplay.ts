@@ -175,6 +175,8 @@ export class UnitDisplay extends LitElement implements Controller {
   private _destroyers = 0;
   private _battleships = 0;
   private _artillery = 0;
+  private _landArtillery = 0;
+  private _coastalBattery = 0;
   private _factories = 0;
   private _missileSilo = 0;
   private _port = 0;
@@ -767,6 +769,8 @@ export class UnitDisplay extends LitElement implements Controller {
     this._destroyers = player.totalUnitLevels(UnitType.Destroyer);
     this._battleships = player.totalUnitLevels(UnitType.Battleship);
     this._artillery = player.totalUnitLevels(UnitType.Artillery);
+    this._landArtillery = player.totalUnitLevels(UnitType.LandArtillery);
+    this._coastalBattery = player.totalUnitLevels(UnitType.CoastalBattery);
     // Most ticks change nothing the bar shows: it draws again only when
     // something did since it last drew, or while a tooltip (with its live
     // cost) is open.
@@ -802,6 +806,8 @@ export class UnitDisplay extends LitElement implements Controller {
       this._destroyers,
       this._battleships,
       this._artillery,
+      this._landArtillery,
+      this._coastalBattery,
       ...BuildMenus.types.map((type) => this.buildState(type, needs)),
     ].join();
   }
@@ -949,6 +955,30 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.MIRV,
               "mirv",
               this.getHotkey("buildMIRV", "Digit0"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "artillery",
+              this._landArtillery,
+              UnitType.LandArtillery,
+              "land_artillery",
+              "",
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "shield",
+              this._coastalBattery,
+              UnitType.CoastalBattery,
+              "coastal_battery",
+              "",
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "atom-bomb",
+              null,
+              UnitType.ArtilleryStrike,
+              "artillery_strike",
+              "",
               needs,
             )}
           </div>

@@ -247,6 +247,20 @@ export class Config {
           upgradable: true,
         };
         break;
+      case UnitType.LandArtillery:
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 10 * 10,
+          upgradable: true,
+          maxLevel: 5,
+        };
+        break;
+      case UnitType.CoastalBattery:
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 5 * 10,
+          upgradable: true,
+          maxLevel: 5,
+        };
+        break;
       case UnitType.City:
       case UnitType.Factory:
         info = {
@@ -258,6 +272,7 @@ export class Config {
       case UnitType.SAMMissile:
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:
+      case UnitType.ArtilleryStrike:
       case UnitType.MIRV:
       case UnitType.MIRVWarhead:
       case UnitType.TradeShip:

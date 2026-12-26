@@ -33,6 +33,8 @@ const STRUCTURE_NAME_KEYS: Record<(typeof Structures.types)[number], string> = {
   [UnitType.MissileSilo]: "unit_type.missile_silo",
   [UnitType.Port]: "unit_type.port",
   [UnitType.Factory]: "unit_type.factory",
+  [UnitType.LandArtillery]: "unit_type.land_artillery",
+  [UnitType.CoastalBattery]: "unit_type.coastal_battery",
 };
 
 /** An Artillery ship's shell, which destroys the building it was fired at. */
