@@ -75,6 +75,14 @@ export class ShellExecution implements Execution {
         const targetType = this.target.type();
         const targetWasActive = this.target.isActive();
         this.target.modifyHealth(-this.effectOnTarget(), this._owner);
+        // A ship remembers the ship shelling it, to close in if outranged.
+        if (
+          this.ownerUnit.isActive() &&
+          Warships.has(this.ownerUnit.type()) &&
+          Warships.has(targetType)
+        ) {
+          this.target.recordAttacker(this.ownerUnit);
+        }
         // Award veterancy to the firing warship when this shell lands the
         // killing blow on an enemy warship or transport ship.
         if (

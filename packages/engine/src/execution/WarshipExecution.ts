@@ -149,7 +149,63 @@ export class WarshipExecution implements Execution {
       return;
     }
 
-    this.patrol();
+    const attacker = this.outrangingAttacker();
+    if (attacker === undefined || !this.closeIn(attacker)) {
+      this.patrol();
+    }
+  }
+
+  // The ship that shelled this one lately from beyond its own range, if it can
+  // still be fought.
+  private outrangingAttacker(): Unit | undefined {
+    const returnFireTicks = 50;
+    const { attacksShips, range } = this.stats();
+    const hit = this.warship.lastAttack();
+    if (!attacksShips || hit === undefined || this.recentlyMovedByPlayer()) {
+      return undefined;
+    }
+    const { attacker, tick } = hit;
+    const owner = this.warship.owner();
+    if (
+      this.mg.ticks() - tick >= returnFireTicks ||
+      !attacker.isActive() ||
+      attacker.owner() === owner ||
+      !owner.canAttackPlayer(attacker.owner(), true) ||
+      attacker.warshipState().state === "docked" ||
+      this.mg.euclideanDistSquared(this.warship.tile(), attacker.tile()) <=
+        range * range
+    ) {
+      return undefined;
+    }
+    return attacker;
+  }
+
+  // Sails toward the attacker without leaving the patrol area, holding at its
+  // edge. False if the ship should patrol instead: it is outside the area (on
+  // its way to a new one) or there is no water route.
+  private closeIn(attacker: Unit): boolean {
+    const patrolTile = this.warship.warshipState().patrolTile;
+    const patrolRange = this.mg.config().warshipPatrolRange();
+    if (patrolTile === undefined) return false;
+    const inPatrolArea = (tile: TileRef) =>
+      this.mg.euclideanDistSquared(patrolTile, tile) <=
+      patrolRange * patrolRange;
+    if (!inPatrolArea(this.warship.tile())) return false;
+
+    const { range } = this.stats();
+    for (let i = this.stepsThisTick(); i > 0; i--) {
+      const result = this.pathfinder.next(this.warship.tile(), attacker.tile());
+      if (result.status === PathStatus.NOT_FOUND) return false;
+      if (!inPatrolArea(result.node)) break;
+      this.warship.move(result.node);
+      if (
+        this.mg.euclideanDistSquared(result.node, attacker.tile()) <=
+        range * range
+      ) {
+        break;
+      }
+    }
+    return true;
   }
 
   private healWarship(): void {
@@ -203,11 +259,7 @@ export class WarshipExecution implements Execution {
     if (this.warship.owner().inDoomsdayClock()) {
       return false;
     }
-    const manualMoveRetreatDisabledDuration = 50;
-    if (
-      this.mg.ticks() - this.lastManualMoveTickRetreatDisabled <
-      manualMoveRetreatDisabledDuration
-    ) {
+    if (this.recentlyMovedByPlayer()) {
       return false;
     }
     // Percentage of (veterancy-adjusted) max health, so a tougher veteran ship
@@ -222,6 +274,15 @@ export class WarshipExecution implements Execution {
     }
     const ports = this.warship.owner().units(UnitType.Port);
     return ports.length > 0;
+  }
+
+  // A fresh move order wins over retreating and returning fire for a while.
+  private recentlyMovedByPlayer(): boolean {
+    const manualMoveOverrideTicks = 50;
+    return (
+      this.mg.ticks() - this.lastManualMoveTickRetreatDisabled <
+      manualMoveOverrideTicks
+    );
   }
 
   private findNearestPort(): TileRef | undefined {

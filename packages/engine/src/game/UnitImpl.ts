@@ -51,6 +51,7 @@ export class UnitImpl implements Unit {
   private _targetTile: TileRef | undefined;
   private _targetPlayer: Player | TerraNullius | undefined;
   private _targetUnit: Unit | undefined;
+  private _lastAttack: { attacker: Unit; tick: Tick } | undefined = undefined;
   private _health: bigint;
   private _lastTile: TileRef;
   private _transportShipState: TransportShipState | undefined = undefined;
@@ -375,6 +376,9 @@ export class UnitImpl implements Unit {
     this._owner._units = this._owner._units.filter((b) => b !== this);
     this._owner._myUnitsVersion++;
     this._active = false;
+    // Sunk ships stay referenced by whoever they shelled; dropping their own
+    // reference keeps those from chaining into each other.
+    this._lastAttack = undefined;
     this.mg.addUpdate(this.toUpdate());
     this.mg.removeUnit(this);
 
@@ -659,6 +663,15 @@ export class UnitImpl implements Unit {
     return this._targetUnit;
   }
 
+  recordAttacker(attacker: Unit): void {
+    if (!this._active) return;
+    this._lastAttack = { attacker, tick: this.mg.ticks() };
+  }
+
+  lastAttack(): { attacker: Unit; tick: Tick } | undefined {
+    return this._lastAttack;
+  }
+
   setTargetedBySAM(targeted: boolean): void {
     this._nukeState!.targetedBySam = targeted;
   }
@@ -859,6 +872,12 @@ export class UnitImpl implements Unit {
       targetPlayer:
         this._targetPlayer !== undefined ? w.owner(this._targetPlayer) : null,
       targetUnit: w.unitOrNull(this._targetUnit),
+      lastAttack: this._lastAttack
+        ? {
+            attacker: w.unit(this._lastAttack.attacker),
+            tick: this._lastAttack.tick,
+          }
+        : null,
       health: this._health,
       // Nested states are written field by field, in schema order: the live
       // objects' key order varies with how they were built, a restore's
@@ -927,6 +946,9 @@ export class UnitImpl implements Unit {
     this._targetPlayer =
       s.targetPlayer !== null ? r.owner(s.targetPlayer) : undefined;
     this._targetUnit = r.unitOrNull(s.targetUnit) ?? undefined;
+    this._lastAttack = s.lastAttack
+      ? { attacker: r.unit(s.lastAttack.attacker), tick: s.lastAttack.tick }
+      : undefined;
     this._health = s.health;
     this._transportShipState = s.transportShipState
       ? { ...s.transportShipState }
@@ -964,7 +986,7 @@ export class UnitImpl implements Unit {
 
 export const UnitSnapshot = snapshotType({
   name: "Unit",
-  version: 2,
+  version: 3,
   migrations: {
     // v1 rebuilt a silo's departure schedule from its cooldown queue at each
     // launch; rebuild it once from the saved queue the same way.
@@ -975,6 +997,8 @@ export const UnitSnapshot = snapshotType({
           ? (d.missileTimerQueue as Tick[]).reduce(nextSiloDeparture, 0)
           : 0,
     }),
+    // v2 did not record who had shelled a ship.
+    2: (d) => ({ ...d, lastAttack: null }),
   },
   schema: z.object({
     id: zInt(),
@@ -986,6 +1010,7 @@ export const UnitSnapshot = snapshotType({
     targetTile: zTile().nullable(),
     targetPlayer: zPlayerRef().nullable(),
     targetUnit: zRef().nullable(),
+    lastAttack: z.object({ attacker: zRef(), tick: zInt() }).nullable(),
     health: z.bigint(),
     transportShipState: z
       .object({ isRetreating: z.boolean(), troops: zFinite() })
