@@ -21,6 +21,7 @@ import type {
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
 import { CityExecution } from "./CityExecution";
+import { CoastalBatteryExecution } from "./CoastalBatteryExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
 import { MirvExecution } from "./MIRVExecution";
@@ -50,9 +51,10 @@ export function structureExecution(structure: Unit): Execution {
       return new CityExecution(structure);
     case UnitType.Factory:
       return new FactoryExecution(structure);
-    // Neither does anything by itself yet.
-    case UnitType.LandArtillery:
     case UnitType.CoastalBattery:
+      return new CoastalBatteryExecution(structure);
+    // Does nothing by itself.
+    case UnitType.LandArtillery:
       return new NoOpExecution();
     default:
       throw new Error(`${structure.type()} is not a structure`);

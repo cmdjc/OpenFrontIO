@@ -274,6 +274,7 @@ const STRUCTURES = [
   UnitType.DefensePost,
   UnitType.SAMLauncher,
   UnitType.MissileSilo,
+  UnitType.CoastalBattery,
 ] as const;
 
 function nearbyWater(
