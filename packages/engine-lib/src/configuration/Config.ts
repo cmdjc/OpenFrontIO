@@ -172,6 +172,20 @@ export class Config {
     return 90;
   }
 
+  /** How far from its Land Artillery a strike may be aimed. */
+  landArtilleryRange(level: number): number {
+    return 150 + 25 * (level - 1);
+  }
+
+  /** Ticks a Land Artillery needs after a shot, at every level. */
+  landArtilleryReload(): number {
+    return 200;
+  }
+
+  artilleryStrikeRadius(): number {
+    return 18;
+  }
+
   defensePostRange(): number {
     return 30;
   }

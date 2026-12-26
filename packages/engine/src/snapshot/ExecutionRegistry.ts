@@ -4,6 +4,7 @@ import { AllianceRejectExecutionSnapshot } from "../execution/alliance/AllianceR
 import { AllianceRequestExecutionSnapshot } from "../execution/alliance/AllianceRequestExecution";
 import { BreakAllianceExecutionSnapshot } from "../execution/alliance/BreakAllianceExecution";
 import { ArtilleryShellExecutionSnapshot } from "../execution/ArtilleryShellExecution";
+import { ArtilleryStrikeExecutionSnapshot } from "../execution/ArtilleryStrikeExecution";
 import { AttackExecutionSnapshot } from "../execution/AttackExecution";
 import { BoatRetreatExecutionSnapshot } from "../execution/BoatRetreatExecution";
 import { CityExecutionSnapshot } from "../execution/CityExecution";
@@ -19,6 +20,7 @@ import { EmbargoAllExecutionSnapshot } from "../execution/EmbargoAllExecution";
 import { EmbargoExecutionSnapshot } from "../execution/EmbargoExecution";
 import { EmojiExecutionSnapshot } from "../execution/EmojiExecution";
 import { FactoryExecutionSnapshot } from "../execution/FactoryExecution";
+import { LandArtilleryExecutionSnapshot } from "../execution/LandArtilleryExecution";
 import { MarkDisconnectedExecutionSnapshot } from "../execution/MarkDisconnectedExecution";
 import { MirvExecutionSnapshot } from "../execution/MIRVExecution";
 import { MissileSiloExecutionSnapshot } from "../execution/MissileSiloExecution";
@@ -81,6 +83,8 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   MissileSiloExecutionSnapshot,
   MoveWarshipExecutionSnapshot,
   NationExecutionSnapshot,
+  ArtilleryStrikeExecutionSnapshot,
+  LandArtilleryExecutionSnapshot,
   NoOpExecutionSnapshot,
   NukeExecutionSnapshot,
   PauseExecutionSnapshot,

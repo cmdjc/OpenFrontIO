@@ -125,8 +125,8 @@ describe("Land defences", () => {
     expect(building.level()).toBe(2);
   });
 
-  test("an Artillery Strike cannot be launched yet", () => {
-    build(UnitType.LandArtillery);
+  test("an Artillery Strike needs a Land Artillery", () => {
+    build(UnitType.CoastalBattery);
     expect(player1.canBuild(UnitType.ArtilleryStrike, game.ref(2, 2))).toBe(
       false,
     );

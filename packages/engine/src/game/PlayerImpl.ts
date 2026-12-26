@@ -1662,9 +1662,8 @@ export class PlayerImpl implements Player {
       case UnitType.Shell:
       case UnitType.SAMMissile:
         return targetTile;
-      // Nothing fires it yet.
       case UnitType.ArtilleryStrike:
-        return false;
+        return this.artilleryStrikeSpawn(targetTile);
       case UnitType.CoastalBattery:
         return this.coastalBatterySpawn(targetTile, validTiles);
       case UnitType.TransportShip:
@@ -1685,7 +1684,9 @@ export class PlayerImpl implements Player {
     }
   }
 
-  nukeSpawn(tile: TileRef, nukeType: UnitType): TileRef | false {
+  // Whether a bomb or strike may be aimed at the tile. `teammateRadius` is the
+  // blast that must miss teammates' structures, or null to allow hitting them.
+  private canBlast(tile: TileRef, teammateRadius: number | null): boolean {
     const mg = this.mg;
     if (mg.isSpawnImmunityActive()) {
       return false;
@@ -1710,19 +1711,31 @@ export class PlayerImpl implements Player {
     // Disabled after game-over so players can nuke teammates in the aftergame.
     if (
       config.gameConfig().gameMode === GameMode.Team &&
-      nukeType !== UnitType.MIRV &&
+      teammateRadius !== null &&
       !gameOver
     ) {
-      const magnitude = config.nukeMagnitudes(nukeType);
       const wouldHitTeammate = mg.anyUnitNearby(
         tile,
-        magnitude.outer,
+        teammateRadius,
         Structures.types,
         (unit) => unit.owner().isPlayer() && this.isOnSameTeam(unit.owner()),
       );
       if (wouldHitTeammate) {
         return false;
       }
+    }
+
+    return true;
+  }
+
+  nukeSpawn(tile: TileRef, nukeType: UnitType): TileRef | false {
+    const mg = this.mg;
+    const config = mg.config();
+    // A MIRV's warheads avoid teammates by themselves.
+    const teammateRadius =
+      nukeType === UnitType.MIRV ? null : config.nukeMagnitudes(nukeType).outer;
+    if (!this.canBlast(tile, teammateRadius)) {
+      return false;
     }
 
     // Silos with a loaded tube, not under construction. Atom and hydrogen
@@ -1751,6 +1764,33 @@ export class PlayerImpl implements Player {
       config.nukeSpeed(nukeType),
     );
     return picked?.silo.tile() ?? false;
+  }
+
+  /** The nearest loaded Land Artillery that reaches the tile. */
+  private artilleryStrikeSpawn(tile: TileRef): TileRef | false {
+    const mg = this.mg;
+    const config = mg.config();
+    if (!this.canBlast(tile, config.artilleryStrikeRadius())) {
+      return false;
+    }
+    let spawn: TileRef | false = false;
+    let best = Infinity;
+    for (const gun of this.units(UnitType.LandArtillery)) {
+      if (
+        !gun.isActive() ||
+        gun.isUnderConstruction() ||
+        gun.missileTimerQueue().length > 0
+      ) {
+        continue;
+      }
+      const distance = mg.euclideanDistSquared(gun.tile(), tile);
+      const range = config.landArtilleryRange(gun.level());
+      if (distance <= range * range && distance < best) {
+        best = distance;
+        spawn = gun.tile();
+      }
+    }
+    return spawn;
   }
 
   portSpawn(tile: TileRef, validTiles: TileRef[] | null): TileRef | false {

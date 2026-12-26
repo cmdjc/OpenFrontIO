@@ -227,7 +227,7 @@ export enum UnitType {
   Artillery = "Artillery",
   LandArtillery = "Land Artillery",
   CoastalBattery = "Coastal Battery",
-  // A shot a Land Artillery fires, bought like a bomb. Never a unit.
+  // A shot a Land Artillery fires, bought like a bomb. A unit only in flight.
   ArtilleryStrike = "Artillery Strike",
 }
 

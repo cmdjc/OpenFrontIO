@@ -20,13 +20,14 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { ArtilleryStrikeExecution } from "./ArtilleryStrikeExecution";
 import { CityExecution } from "./CityExecution";
 import { CoastalBatteryExecution } from "./CoastalBatteryExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
+import { LandArtilleryExecution } from "./LandArtilleryExecution";
 import { MirvExecution } from "./MIRVExecution";
 import { MissileSiloExecution } from "./MissileSiloExecution";
-import { NoOpExecution } from "./NoOpExecution";
 import { NukeExecution } from "./NukeExecution";
 import { PortExecution } from "./PortExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
@@ -51,11 +52,10 @@ export function structureExecution(structure: Unit): Execution {
       return new CityExecution(structure);
     case UnitType.Factory:
       return new FactoryExecution(structure);
+    case UnitType.LandArtillery:
+      return new LandArtilleryExecution(structure);
     case UnitType.CoastalBattery:
       return new CoastalBatteryExecution(structure);
-    // Does nothing by itself.
-    case UnitType.LandArtillery:
-      return new NoOpExecution();
     default:
       throw new Error(`${structure.type()} is not a structure`);
   }
@@ -216,6 +216,11 @@ export class ConstructionExecution implements Execution {
       case UnitType.MIRV:
         this.mg.addExecution(
           new MirvExecution(player, this.tile, this.allowBetrayal),
+        );
+        break;
+      case UnitType.ArtilleryStrike:
+        this.mg.addExecution(
+          new ArtilleryStrikeExecution(player, this.tile, this.allowBetrayal),
         );
         break;
       case UnitType.Warship:

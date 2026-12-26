@@ -1,11 +1,9 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
 import {
   MessageType,
-  Structures,
   TerraNullius,
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
-import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
 import { ReadonlyTileSet } from "@openfront/engine-api/game/ReadViews";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
 import { atan2 } from "@openfront/engine-lib/DetMath";
@@ -36,8 +34,13 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
-
-const SPRITE_RADIUS = 16;
+import {
+  applyBlastDeaths,
+  breakAlliancesOverBlast,
+  loyalBetrayalBreakSet,
+  redrawBuildings,
+  SPRITE_RADIUS,
+} from "./BlastEffects";
 
 export class NukeExecution implements Execution {
   private active = true;
@@ -174,37 +177,7 @@ export class NukeExecution implements Execution {
           .nukeAllianceBreakThreshold(this.nuke.type()),
       });
 
-    // Automatically reject incoming alliance requests.
-    for (const incoming of this.player.incomingAllianceRequests()) {
-      if (playersToBreakAllianceWith.has(incoming.requestor().smallID())) {
-        incoming.reject();
-      }
-    }
-
-    for (const playerSmallId of playersToBreakAllianceWith) {
-      const attackedPlayer = this.mg.playerBySmallID(playerSmallId);
-      if (!attackedPlayer.isPlayer()) {
-        continue;
-      }
-
-      // Resolves exploit of alliance breaking in which a pending alliance request
-      // was accepted in the middle of a missile attack.
-      const outgoingAllianceRequest = attackedPlayer
-        .incomingAllianceRequests()
-        .find((ar) => ar.requestor() === this.player);
-      if (outgoingAllianceRequest) {
-        outgoingAllianceRequest.reject();
-        continue;
-      }
-
-      const alliance = this.player.allianceWith(attackedPlayer);
-      if (alliance !== null) {
-        this.player.breakAlliance(alliance);
-      }
-      if (attackedPlayer !== this.player) {
-        attackedPlayer.updateRelation(this.player, -100);
-      }
-    }
+    breakAlliancesOverBlast(this.mg, this.player, playersToBreakAllianceWith);
   }
 
   private checkBetrayalBeforeLaunch(): Set<number> | null | false {
@@ -215,29 +188,12 @@ export class NukeExecution implements Execution {
     ) {
       return null;
     }
-    const loyalAllyIds = new Set(
-      this.player
-        .allies()
-        .filter((a) => !a.isTraitor() && !a.isDisconnected())
-        .map((a) => a.smallID()),
-    );
-    if (loyalAllyIds.size === 0) return null;
-    const breakSet = listNukeBreakAlliance({
-      game: this.mg,
-      targetTile: this.dst,
+    const breakSet = loyalBetrayalBreakSet(this.mg, this.player, this.dst, {
       magnitude: this.mg.config().nukeMagnitudes(this.nukeType),
       threshold: this.mg.config().nukeAllianceBreakThreshold(this.nukeType),
     });
-    for (const id of loyalAllyIds) {
-      if (breakSet.has(id)) {
-        this.mg.addUpdate({
-          type: GameUpdateType.NukeLaunchBlocked,
-          playerID: this.player.smallID(),
-          tile: this.dst,
-        });
-        this.active = false;
-        return false;
-      }
+    if (breakSet === false) {
+      this.active = false;
     }
     return breakSet;
   }
@@ -469,50 +425,7 @@ export class NukeExecution implements Execution {
 
     // Then compute the explosion effect on each player
     for (const [player, numImpactedTiles] of tilesPerPlayers) {
-      const tilesBeforeNuke = player.numTilesOwned() + numImpactedTiles;
-      const transportShips = player.units(UnitType.TransportShip);
-      const transportShipTroops = new Map<Unit, number>();
-      for (const unit of transportShips) {
-        transportShipTroops.set(unit, unit.troops());
-      }
-      const outgoingAttacks = player.outgoingAttacks();
-      const maxTroops = config.maxTroops(player);
-      // nukeDeathFactor could compute the complete fallout in a single call instead
-      for (let i = 0; i < numImpactedTiles; i++) {
-        // Diminishing effect as each affected tile has been nuked
-        const numTilesLeft = tilesBeforeNuke - i;
-        player.removeTroops(
-          config.nukeDeathFactor(
-            this.nukeType,
-            player.troops(),
-            numTilesLeft,
-            maxTroops,
-          ),
-        );
-        for (const attack of outgoingAttacks) {
-          const attackTroops = attack.troops();
-          const deaths = config.nukeDeathFactor(
-            this.nukeType,
-            attackTroops,
-            numTilesLeft,
-            maxTroops,
-          );
-          attack.setTroops(attackTroops - deaths);
-        }
-        for (const unit of transportShips) {
-          const unitTroops = transportShipTroops.get(unit) ?? unit.troops();
-          const deaths = config.nukeDeathFactor(
-            this.nukeType,
-            unitTroops,
-            numTilesLeft,
-            maxTroops,
-          );
-          transportShipTroops.set(unit, Math.max(0, unitTroops - deaths));
-        }
-      }
-      for (const [unit, troops] of transportShipTroops) {
-        unit.setTroops(troops);
-      }
+      applyBlastDeaths(mg, this.nukeType, player, numImpactedTiles);
     }
 
     const outer2 = magnitude.outer * magnitude.outer;
@@ -536,7 +449,7 @@ export class NukeExecution implements Execution {
       }
     }
 
-    this.redrawBuildings(magnitude.outer + SPRITE_RADIUS);
+    redrawBuildings(mg, dst, magnitude.outer + SPRITE_RADIUS);
     this.active = false;
     this.nuke.setReachedTarget();
     this.nuke.delete(false);
@@ -566,19 +479,6 @@ export class NukeExecution implements Execution {
     this.mg
       .stats()
       .bombLand(this.player, this.target(), this.nuke.type() as NukeType);
-  }
-
-  private redrawBuildings(range: number) {
-    const rangeSquared = range * range;
-    for (const unit of this.mg.units()) {
-      if (Structures.has(unit.type())) {
-        if (
-          this.mg.euclideanDistSquared(this.dst, unit.tile()) < rangeSquared
-        ) {
-          unit.touch();
-        }
-      }
-    }
   }
 
   cancel(): void {

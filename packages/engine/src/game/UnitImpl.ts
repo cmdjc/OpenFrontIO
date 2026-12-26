@@ -271,6 +271,10 @@ export class UnitImpl implements Unit {
 
   setOwner(newOwner: PlayerImpl): void {
     this.clearPendingDeletion();
+    // A captor doesn't inherit a loaded gun.
+    if (this._type === UnitType.LandArtillery) {
+      this._missileTimerQueue = [this.mg.ticks()];
+    }
     switch (this._type) {
       case UnitType.Warship:
       case UnitType.Destroyer:
