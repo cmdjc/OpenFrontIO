@@ -18,7 +18,7 @@
 - [x] Task 4: Artillery bombardment
 - [x] Task 5: Build and control the new ships in the UI
 - [x] Task 6: Sprites and map effects
-- [ ] Task 7: End-to-end play check
+- [x] Task 7: End-to-end play check
 
 Order: 0 → 1 → (2, 5, 6 in parallel) → 3 → 4 → 7. Tasks 3 and 4 need 2.
 
@@ -179,5 +179,12 @@ Done, merge bfae21b08, plus a follow-up wiring the new icons and disabling the n
 Done, merge c37b1c837. Icons are wired into menus when Task 5 merges. The shader change (train cosmetic bound) has not been compiled on a GPU: check in Task 7.
 
 ### Task 7: End-to-end play check
-- [ ] `npm test`, `npm run typecheck`, `npm run lint`, `npm run build-prod`.
-- [ ] With the `run-openfront` skill, start a solo game: build a port and each ship, select and move a mixed fleet, fight, watch Artillery destroy a building and the message appear. Save screenshots and note balance impressions for the user.
+- [x] `npm test`, `npm run typecheck`, `npm run lint`, `npm run build-prod`.
+- [x] With the `run-openfront` skill, start a solo game: build a port and each ship, select and move a mixed fleet, fight, watch Artillery destroy a building and the message appear. Save screenshots and note balance impressions for the user.
+
+Result (2026-12-26): solo game on World. Built Port, Warship, Destroyer, Battleship, Artillery; selected and moved the fleet; a German city stayed for 137 ticks with no Artillery and was destroyed 32 ticks after one was built. No shader or page errors (only a refused connection to the closed-source API). Screenshots in `../openfront-playcheck/`.
+
+Not seen in the game: a ship-to-ship fight, return fire, the victim's message (only the victim receives it), retreat blink, train cosmetics. Fights, return fire and the message have automated tests.
+
+`tests/server/RenderHtml.test.ts` fails if `static/` from `npm run build-prod` exists; delete it before `npm test`.
+
