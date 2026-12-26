@@ -16,7 +16,7 @@
 - [x] Task 2: Class stats and combat rules
 - [ ] Task 3: Return fire
 - [ ] Task 4: Artillery bombardment
-- [ ] Task 5: Build and control the new ships in the UI
+- [x] Task 5: Build and control the new ships in the UI
 - [x] Task 6: Sprites and map effects
 - [ ] Task 7: End-to-end play check
 
@@ -160,6 +160,8 @@ A ship with `attacksShips`, patrolling, with no target, hit within the last 50 t
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** tests, typecheck, lint pass
 - [ ] **Step 5:** Commit `Add the new ships to menus, controls and editor`
+
+Done, merge bfae21b08, plus a follow-up wiring the new icons and disabling the new classes in the tutorial. Not covered: the profile "Warships Built" stat and `HelpModal` still describe only the Warship.
 
 ### Task 6: Sprites and map effects
 **Files:** Create `resources/sprites/{destroyer,battleship,artillery}.png` (11x11, grey levels 180/130/70 like `warship.png`) and an icon SVG each in `resources/images/`; Modify `resources/atlases/unit-atlas.png` and `unit-atlas-newyear.png` (append 3 cells of 13px), `render/types/{UnitType,index}.ts`, `render/gl/passes/{UnitPass,CrosshairPass,PointLightPass,BarPass}.ts`, `passes/fx-pass/FxSpritePass.ts`, `hud/SpriteLoader.ts`, `BuildMenu.ts` and `PlayerInfoOverlay.ts` icons; Test `tests/ShipClassSprites.test.ts`
