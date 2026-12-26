@@ -160,7 +160,7 @@ function scriptedTurn(game: Game): Turn {
     if (p === null) continue;
     const intent = game.inSpawnPhase()
       ? (spawnIntent(game, p, tick) ?? queuedIntent(game, p, tick))
-      : playIntent(game, p, rand);
+      : (landArtilleryIntent(game, p, tick) ?? playIntent(game, p, rand));
     if (intent !== null) intents.push({ ...intent, clientID } as StampedIntent);
   }
   if (tick === 21) {
@@ -433,6 +433,39 @@ function moveWarshipIntent(
       : nearbyWater(game, ship.tile(), rand);
   if (water === null) return null;
   return { type: "move_warship", unitIds: [ship.id()], tile: water };
+}
+
+/**
+ * Builds one Land Artillery, then shells whoever it reaches. On its own
+ * generator, so it leaves the other choices' sequence alone.
+ */
+function landArtilleryIntent(
+  game: Game,
+  p: Player,
+  tick: number,
+): Intent | null {
+  if (!p.isAlive() || tick % 20 !== 0) return null;
+  const rand = new PseudoRandom(tick * 31 + p.smallID());
+  const gun = p.units(UnitType.LandArtillery)[0];
+  if (gun === undefined) {
+    const unit = UnitType.LandArtillery;
+    for (let i = 0; i < 10; i++) {
+      const tile = randomOwnedTile(rand, p);
+      if (tile !== null && p.canBuild(unit, tile) !== false) {
+        return { type: "build_unit", unit, tile };
+      }
+    }
+    return null;
+  }
+  const unit = UnitType.ArtilleryStrike;
+  for (const other of game.players()) {
+    if (other === p) continue;
+    const tile = randomOwnedTile(rand, other);
+    if (tile !== null && p.canBuild(unit, tile) !== false) {
+      return { type: "build_unit", unit, tile };
+    }
+  }
+  return null;
 }
 
 function playIntent(game: Game, p: Player, rand: PseudoRandom): Intent | null {

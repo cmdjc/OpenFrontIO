@@ -20,9 +20,11 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { ArtilleryStrikeExecution } from "./ArtilleryStrikeExecution";
 import { CityExecution } from "./CityExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
+import { LandArtilleryExecution } from "./LandArtilleryExecution";
 import { MirvExecution } from "./MIRVExecution";
 import { MissileSiloExecution } from "./MissileSiloExecution";
 import { NoOpExecution } from "./NoOpExecution";
@@ -50,8 +52,9 @@ export function structureExecution(structure: Unit): Execution {
       return new CityExecution(structure);
     case UnitType.Factory:
       return new FactoryExecution(structure);
-    // Neither does anything by itself yet.
     case UnitType.LandArtillery:
+      return new LandArtilleryExecution(structure);
+    // Does nothing by itself yet.
     case UnitType.CoastalBattery:
       return new NoOpExecution();
     default:
@@ -214,6 +217,11 @@ export class ConstructionExecution implements Execution {
       case UnitType.MIRV:
         this.mg.addExecution(
           new MirvExecution(player, this.tile, this.allowBetrayal),
+        );
+        break;
+      case UnitType.ArtilleryStrike:
+        this.mg.addExecution(
+          new ArtilleryStrikeExecution(player, this.tile, this.allowBetrayal),
         );
         break;
       case UnitType.Warship:
