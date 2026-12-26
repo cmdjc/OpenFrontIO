@@ -118,7 +118,7 @@ export function findJuiciestTarget(
   if (candidates.length === 0) return null;
 
   const stats = candidates.map((p) => {
-    // Defense posts and missile silos are defensive, not a prize worth
+    // Defense posts, missile silos and land defences are defensive, not a prize worth
     // capturing - only count the rest of the structures.
     const structureCount = p
       .units()
@@ -126,7 +126,9 @@ export function findJuiciestTarget(
         (sum, u) =>
           Structures.has(u.type()) &&
           u.type() !== UnitType.DefensePost &&
-          u.type() !== UnitType.MissileSilo
+          u.type() !== UnitType.MissileSilo &&
+          u.type() !== UnitType.LandArtillery &&
+          u.type() !== UnitType.CoastalBattery
             ? sum + u.level()
             : sum,
         0,

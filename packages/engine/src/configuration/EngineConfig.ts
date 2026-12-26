@@ -411,6 +411,12 @@ export class EngineConfig extends Config {
           (numUnits: number) => Math.min(3_000_000, (numUnits + 1) * 1_500_000),
           UnitType.SAMLauncher,
         );
+      case UnitType.LandArtillery:
+        return this.costWrapper(() => 1_500_000, UnitType.LandArtillery);
+      case UnitType.CoastalBattery:
+        return this.costWrapper(() => 300_000, UnitType.CoastalBattery);
+      case UnitType.ArtilleryStrike:
+        return this.costWrapper(() => 300_000, UnitType.ArtilleryStrike);
       case UnitType.City:
         return this.costWrapper(
           (numUnits: number) => Math.min(1_000_000, pow2(numUnits) * 125_000),
@@ -823,6 +829,11 @@ export class EngineConfig extends Config {
       default:
         assertNever(type);
     }
+  }
+
+  /** How close to water a Coastal Battery must be built. */
+  coastalBatteryWaterRange(): number {
+    return 20;
   }
 
   warshipDockingRange(): number {

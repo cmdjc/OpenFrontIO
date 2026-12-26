@@ -87,6 +87,7 @@ import {
 } from "./Game";
 import { GameImpl } from "./GameImpl";
 import { diffPlayerUpdate, packAttackTroopDeltas } from "./GameUpdateUtils";
+import { nearWaterTest } from "./NearWater";
 import {
   bumpTraversalGeneration,
   tileTraversalScratch,
@@ -138,6 +139,8 @@ Object.freeze(EMPTY_STRING_ARRAY);
 Object.freeze(EMPTY_ATTACK_UPDATES);
 Object.freeze(EMPTY_ALLIANCE_VIEWS);
 Object.freeze(EMPTY_EMOJIS);
+
+const STRUCTURE_SEARCH_RADIUS = 15;
 
 export class PlayerImpl implements Player {
   public _lastTileChange: number = 0;
@@ -1520,6 +1523,9 @@ export class PlayerImpl implements Player {
     if (unit.owner() !== this) {
       return false;
     }
+    if (unit.level() >= (unit.info().maxLevel ?? Infinity)) {
+      return false;
+    }
     return true;
   }
 
@@ -1656,6 +1662,11 @@ export class PlayerImpl implements Player {
       case UnitType.Shell:
       case UnitType.SAMMissile:
         return targetTile;
+      // Nothing fires it yet.
+      case UnitType.ArtilleryStrike:
+        return false;
+      case UnitType.CoastalBattery:
+        return this.coastalBatterySpawn(targetTile, validTiles);
       case UnitType.TransportShip:
         return canBuildTransportShip(this.mg, this, targetTile);
       case UnitType.TradeShip:
@@ -1667,6 +1678,7 @@ export class PlayerImpl implements Player {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.LandArtillery:
         return this.landBasedStructureSpawn(targetTile, validTiles);
       default:
         assertNever(unitType);
@@ -1751,6 +1763,24 @@ export class PlayerImpl implements Player {
     return false;
   }
 
+  coastalBatterySpawn(
+    tile: TileRef,
+    validTiles: TileRef[] | null,
+  ): TileRef | false {
+    const tiles = validTiles ?? this.validStructureSpawnTiles(tile);
+    if (tiles.length === 0) {
+      return false;
+    }
+    // Candidates lie within the placement radius of the clicked tile.
+    const nearWater = nearWaterTest(
+      this.mg.map(),
+      tile,
+      STRUCTURE_SEARCH_RADIUS,
+      this.mg.config().coastalBatteryWaterRange(),
+    );
+    return tiles.find(nearWater) ?? false;
+  }
+
   warshipSpawn(tile: TileRef): TileRef | false {
     if (!this.mg.isWater(tile)) {
       return false;
@@ -1789,7 +1819,7 @@ export class PlayerImpl implements Player {
     if (this.mg.owner(tile) !== this) {
       return [];
     }
-    const searchRadius = 15;
+    const searchRadius = STRUCTURE_SEARCH_RADIUS;
     const searchRadiusSquared = searchRadius ** 2;
 
     const nearbyUnits = this.mg.nearbyUnits(

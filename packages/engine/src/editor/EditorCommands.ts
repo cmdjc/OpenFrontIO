@@ -9,6 +9,7 @@ import {
   Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { Game, Player, Unit } from "../game/Game";
+import { nearWaterTest } from "../game/NearWater";
 
 /**
  * Applies one scenario editor command (docs/ScenarioEditor.md) through the
@@ -116,11 +117,28 @@ export function applyEditorCommand(
       if (command.unit === UnitType.Port && !game.isShore(command.tile)) {
         throw new Error(`a port needs a shore tile, ${command.tile} is not`);
       }
+      if (
+        command.unit === UnitType.CoastalBattery &&
+        !nearWaterTest(
+          game.map(),
+          command.tile,
+          0,
+          game.config().coastalBatteryWaterRange(),
+        )(command.tile)
+      ) {
+        throw new Error(
+          `a coastal battery needs water nearby, ${command.tile} has none`,
+        );
+      }
       if (game.config().isUnitDisabled(command.unit)) {
         throw new Error(`${command.unit} is disabled in this game`);
       }
       if (command.level > 1 && !game.unitInfo(command.unit).upgradable) {
         throw new Error(`${command.unit} has no levels`);
+      }
+      const maxLevel = game.unitInfo(command.unit).maxLevel;
+      if (maxLevel !== undefined && command.level > maxLevel) {
+        throw new Error(`${command.unit} stops at level ${maxLevel}`);
       }
       if (structureAt(game, command.tile) !== undefined) {
         throw new Error(`tile ${command.tile} already has a structure`);
