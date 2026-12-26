@@ -22,12 +22,12 @@ import type {
 } from "../snapshot/SnapshotContext";
 import { ArtilleryStrikeExecution } from "./ArtilleryStrikeExecution";
 import { CityExecution } from "./CityExecution";
+import { CoastalBatteryExecution } from "./CoastalBatteryExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
 import { LandArtilleryExecution } from "./LandArtilleryExecution";
 import { MirvExecution } from "./MIRVExecution";
 import { MissileSiloExecution } from "./MissileSiloExecution";
-import { NoOpExecution } from "./NoOpExecution";
 import { NukeExecution } from "./NukeExecution";
 import { PortExecution } from "./PortExecution";
 import { SAMLauncherExecution } from "./SAMLauncherExecution";
@@ -54,9 +54,8 @@ export function structureExecution(structure: Unit): Execution {
       return new FactoryExecution(structure);
     case UnitType.LandArtillery:
       return new LandArtilleryExecution(structure);
-    // Does nothing by itself yet.
     case UnitType.CoastalBattery:
-      return new NoOpExecution();
+      return new CoastalBatteryExecution(structure);
     default:
       throw new Error(`${structure.type()} is not a structure`);
   }

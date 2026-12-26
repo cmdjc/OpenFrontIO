@@ -190,6 +190,10 @@ export class Config {
     return 30;
   }
 
+  coastalBatteryRange(): number {
+    return 130;
+  }
+
   isUnitDisabled(unitType: UnitType): boolean {
     return this._gameConfig.disabledUnits?.includes(unitType) ?? false;
   }

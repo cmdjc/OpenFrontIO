@@ -45,6 +45,7 @@ import {
   SMOOTHED_NUKE_TYPES,
   TrainType,
   UT_ARTILLERY,
+  UT_ARTILLERY_STRIKE,
   UT_ATOM_BOMB,
   UT_BATTLESHIP,
   UT_DESTROYER,
@@ -155,6 +156,7 @@ const FLICKER_TYPES: ReadonlySet<string> = new Set([
   UT_MIRV_WARHEAD,
   UT_SAM_MISSILE,
   UT_SHELL,
+  UT_ARTILLERY_STRIKE,
 ]);
 
 /** Missile/projectile types — rendered on top of structures in the layer order.
@@ -165,6 +167,7 @@ const MISSILE_TYPES: ReadonlySet<string> = new Set([
   UT_MIRV,
   UT_SAM_MISSILE,
   UT_SHELL,
+  UT_ARTILLERY_STRIKE,
   UT_MIRV_WARHEAD,
 ]);
 
@@ -316,6 +319,8 @@ export class UnitPass {
         this.typeToAtlasCol.set(header.unitTypes[i], col);
       }
     }
+    // A Land Artillery shot flies as a shell; it has no atlas cell of its own.
+    this.typeToAtlasCol.set(UT_ARTILLERY_STRIKE, UNIT_ORDER.indexOf(UT_SHELL));
 
     // Compile shaders
     this.program = createProgram(
@@ -589,7 +594,9 @@ export class UnitPass {
         this.emitMissile(x, y, unit.ownerID, atlasIdx, flags);
 
         // Shells emit a second instance at lastPos (2-pixel trail effect)
-        if (unit.unitType === UT_SHELL && unit.lastPos !== unit.pos) {
+        const isShell =
+          unit.unitType === UT_SHELL || unit.unitType === UT_ARTILLERY_STRIKE;
+        if (isShell && unit.lastPos !== unit.pos) {
           const lx = unit.lastPos % this.mapW;
           const ly = (unit.lastPos - lx) / this.mapW;
           this.emitMissile(lx, ly, unit.ownerID, atlasIdx, flags);

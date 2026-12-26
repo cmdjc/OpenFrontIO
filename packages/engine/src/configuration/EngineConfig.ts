@@ -889,6 +889,10 @@ export class EngineConfig extends Config {
     return 100;
   }
 
+  coastalBatteryReloadTicks(level: number): number {
+    return Math.floor(40 / level);
+  }
+
   safeFromPiratesCooldownMax(): number {
     return 20;
   }

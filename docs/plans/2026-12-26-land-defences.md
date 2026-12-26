@@ -6,10 +6,10 @@
 
 ## Progress
 - [x] Task 1: Both buildings exist
-- [ ] Task 2: Coastal battery fires at ships
+- [x] Task 2: Coastal battery fires at ships
 - [ ] Task 3: Land Artillery shots
 - [ ] Task 4: Menus, aiming and editor
-- [ ] Task 5: Artwork
+- [x] Task 5: Artwork
 - [ ] Task 6: Play check
 
 Order: 1 → (2, 3, 5 in parallel) → 4 → 6.
@@ -38,6 +38,8 @@ Done, merge a3bf34aa6. Added `UnitInfo.maxLevel` and `engine/src/game/NearWater.
 - Targets: hostile transports first, then nearest warship of any class, within 130. Reload `floor(40 / level)` ticks. Shells record the attacker only for ships.
 - Tests: fires on each ship type; ignores trade ships, allies, out of range, under construction; level 2 fires twice as often; snapshot round trip.
 
+Done, merge 9ecb8edb4. Also shells docked hostile ships, per "any hostile ship". `coastalBatteryRange()` is in engine-lib `Config` for the aiming preview.
+
 ### Task 3: Land Artillery shots
 - Create `engine/src/execution/ArtilleryStrikeExecution.ts` (snapshotted); `canBuild(ArtilleryStrike, tile)` returns the nearest loaded Land Artillery within `150 + 25 * (level - 1)`, or false. Reload 200 ticks per building.
 - Impact, radius 18: delete buildings, relinquish land, apply `nukeDeathFactor` troop losses as for an atom bomb; no water conversion or fallout; alliance breaking and relations as `NukeExecution` does; message `events_display.artillery_strike`.
@@ -51,6 +53,8 @@ Done, merge a3bf34aa6. Added `UnitInfo.maxLevel` and `engine/src/game/NearWater.
 
 ### Task 5: Artwork
 - Original icons and structure sprites for both buildings, and a shell flight using the existing shell sprite. Test: each type has an icon and sprite; look at enlarged previews.
+
+Done, merge 230f2ef08. The client expects a strike in flight to be a moving unit of type `Artillery Strike`, deleted with `reachedTarget` on impact (check against Task 3). No reload bar on either building.
 
 ### Task 6: Play check
 - All four checks; then in a solo game build both, sink a ship with the battery, shell a building with a strike, save screenshots to `../openfront-playcheck/`.
