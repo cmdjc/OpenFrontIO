@@ -16,8 +16,10 @@ import type { RendererConfig, UnitState } from "../../types";
 import {
   STRUCTURE_TYPES,
   UT_CITY,
+  UT_COASTAL_BATTERY,
   UT_DEFENSE_POST,
   UT_FACTORY,
+  UT_LAND_ARTILLERY,
   UT_MISSILE_SILO,
   UT_PORT,
   UT_SAM_LAUNCHER,
@@ -51,6 +53,8 @@ const STRUCTURE_ORDER = [
   UT_DEFENSE_POST,
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
+  UT_LAND_ARTILLERY,
+  UT_COASTAL_BATTERY,
 ] as const;
 
 /** Max characters per level label (handles up to "99"). */
@@ -143,7 +147,7 @@ export class StructureLevelPass {
   private charCodes = new Uint8Array(MAX_CHARS);
   private cursors = new Float32Array(MAX_CHARS);
 
-  /** unitType string → atlas column index (0–5). */
+  /** unitType string → atlas column index (0–7). */
   private typeToAtlasCol = new Map<string, number>();
   /** Build-button hover highlight bitmask (0 = off). */
   private highlightMask = 0;

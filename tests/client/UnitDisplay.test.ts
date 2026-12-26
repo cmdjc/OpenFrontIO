@@ -2185,3 +2185,17 @@ describe("what a build tile holds", () => {
     });
   });
 });
+
+describe("land defence tiles", () => {
+  test("show their own icons", async () => {
+    const { display } = makeDisplay();
+    await display.updateComplete;
+    const names = [...display.querySelectorAll("of-icon")].map((icon) =>
+      icon.getAttribute("name"),
+    );
+    expect(names).toContain("land-artillery");
+    expect(names).toContain("coastal-battery");
+    expect(names).toContain("artillery-strike");
+    display.remove();
+  });
+});

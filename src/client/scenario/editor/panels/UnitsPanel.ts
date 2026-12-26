@@ -33,15 +33,15 @@ export const UNIT_NAMES: Record<UnitPick, string> = {
   [UnitType.Artillery]: "unit_type.artillery",
 };
 
-const UNIT_ICONS: Record<UnitPick, OfIconName> = {
+export const UNIT_ICONS: Record<UnitPick, OfIconName> = {
   [UnitType.City]: "city",
   [UnitType.DefensePost]: "shield",
   [UnitType.SAMLauncher]: "sam-launcher",
   [UnitType.MissileSilo]: "missile-silo",
   [UnitType.Port]: "port",
   [UnitType.Factory]: "factory",
-  [UnitType.LandArtillery]: "artillery",
-  [UnitType.CoastalBattery]: "shield",
+  [UnitType.LandArtillery]: "land-artillery",
+  [UnitType.CoastalBattery]: "coastal-battery",
   [UnitType.Warship]: "warship",
   [UnitType.Destroyer]: "destroyer",
   [UnitType.Battleship]: "battleship",

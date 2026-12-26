@@ -958,7 +958,7 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "artillery",
+              "land-artillery",
               this._landArtillery,
               UnitType.LandArtillery,
               "land_artillery",
@@ -966,7 +966,7 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "shield",
+              "coastal-battery",
               this._coastalBattery,
               UnitType.CoastalBattery,
               "coastal_battery",
@@ -974,7 +974,7 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
-              "atom-bomb",
+              "artillery-strike",
               null,
               UnitType.ArtilleryStrike,
               "artillery_strike",
