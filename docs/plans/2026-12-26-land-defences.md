@@ -10,7 +10,8 @@
 - [x] Task 3: Land Artillery shots
 - [x] Task 4: Menus, aiming and editor
 - [x] Task 5: Artwork
-- [ ] Task 6: Play check
+- [x] Task 6: Play check
+  - Done 2026-12-27: 17134 tests passed, 3 skipped; typecheck, lint and build-prod clean. In a solo World game both were built and upgraded, a strike destroyed an enemy city, and a battery shell hit a transport on the tick it disappeared. Troop losses from a strike were not measured in the browser. The strike was changed to fly in an arc (see the design doc) before this was ticked.
 
 Order: 1 → (2, 3, 5 in parallel) → 4 → 6.
 
