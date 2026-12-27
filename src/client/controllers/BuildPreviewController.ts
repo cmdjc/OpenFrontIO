@@ -1044,7 +1044,7 @@ export class BuildPreviewController implements Controller {
   }
 
   /**
-   * For AtomBomb / HydrogenBomb ghosts, push the Bezier trajectory preview
+   * For AtomBomb / HydrogenBomb / ArtilleryStrike ghosts, push the Bezier trajectory preview
    * (closest player-owned silo → target, accounting for non-allied SAMs).
    * Cleared whenever the ghost isn't a nuke, has no target, or the player
    * has no silos. Unlike the ghost icon, the trajectory also renders when
@@ -1053,7 +1053,11 @@ export class BuildPreviewController implements Controller {
   private canShowNukeTrajectory(tileRef: TileRef | undefined): boolean {
     if (!this.ghostUnit || tileRef === undefined) return false;
     const type = this.ghostUnit.buildableUnit.type;
-    return type === UnitType.AtomBomb || type === UnitType.HydrogenBomb;
+    return (
+      type === UnitType.AtomBomb ||
+      type === UnitType.HydrogenBomb ||
+      type === UnitType.ArtilleryStrike
+    );
   }
 
   private buildTrajectoryStatic(
@@ -1085,6 +1089,26 @@ export class BuildPreviewController implements Controller {
     };
   }
 
+  // From the gun that would fire, with the upward arc the engine flies
+  // (ArtilleryStrikeExecution). SAMs don't stop it.
+  private showStrikeArc(tileRef: TileRef): void {
+    const gunTile = this.ghostUnit!.buildableUnit.canBuild;
+    if (gunTile === false) {
+      this.clearNukeTrajectory();
+      return;
+    }
+    const next: NukeTrajectoryStatic = {
+      srcX: this.game.x(gunTile),
+      srcY: this.game.y(gunTile),
+      targetTile: tileRef,
+      directionUp: true,
+      sams: [],
+    };
+    if (!isTrajectoryEqual(this.nukeTrajectoryStatic, next)) {
+      this.nukeTrajectoryStatic = next;
+    }
+  }
+
   private updateNukeTrajectoryPreview(
     tileRef: TileRef | undefined,
     rangeWarning: RangeWarning,
@@ -1092,6 +1116,10 @@ export class BuildPreviewController implements Controller {
     const myPlayer = this.game.myPlayer();
     if (!this.canShowNukeTrajectory(tileRef) || !myPlayer) {
       this.clearNukeTrajectory();
+      return;
+    }
+    if (this.ghostUnit!.buildableUnit.type === UnitType.ArtilleryStrike) {
+      this.showStrikeArc(tileRef!);
       return;
     }
     const bestSilo = findBestSilo(

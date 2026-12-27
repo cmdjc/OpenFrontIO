@@ -232,6 +232,24 @@ describe("Artillery Strike firing", () => {
     expect(player1.gold()).toBe(gold - PRICE);
   });
 
+  test("flies in an arc, as a nuke does", () => {
+    click(100, 100);
+    executeTicks(game, 3);
+    const [flying] = inFlight();
+    const path = [];
+    while (flying.isActive()) {
+      path.push({ x: game.x(flying.tile()), y: game.y(flying.tile()) });
+      game.executeNextTick();
+    }
+
+    // Gun and target are both on row 100.
+    const top = path.reduce((a, b) => (b.y < a.y ? b : a));
+    expect(top.y).toBeLessThan(75);
+    expect(top.x).toBeGreaterThan(35);
+    expect(top.x).toBeLessThan(75);
+    expect(flying.tile()).toBe(at(100, 100));
+  });
+
   test("a click outside every radius fires nothing and charges nothing", () => {
     const gold = player1.gold();
     click(190, 100);
