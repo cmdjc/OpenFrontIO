@@ -12,13 +12,14 @@ import {
 } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
 import { Execution, Game, Player, Unit } from "../game/Game";
-import { PathFinding } from "../pathfinding/PathFinder";
-import { PathStatus, SteppingPathFinder } from "../pathfinding/types";
+import { UniversalPathFinding } from "../pathfinding/PathFinder";
+import { ParabolaUniversalPathFinder } from "../pathfinding/PathFinder.Parabola";
+import { PathStatus } from "../pathfinding/types";
 import { execSnapshotType } from "../snapshot/ExecutionSnapshot";
 import {
-  AirPathFinderSchema,
-  airPathFinderState,
-  restoreAirPathFinder,
+  ParabolaSchema,
+  parabolaState,
+  restoreParabola,
 } from "../snapshot/PathfinderSnapshots";
 import type {
   ExecRecord,
@@ -33,15 +34,18 @@ import {
   SPRITE_RADIUS,
 } from "./BlastEffects";
 
+// Tiles of the arc covered per tick.
+const SPEED = 4;
+
 /**
  * A shot bought for a Land Artillery: a shell, which nothing intercepts, flies
- * from the gun and flattens what it lands on, whoever owns it. Diplomacy and
+ * from the gun in an arc and flattens what it lands on, whoever owns it. Diplomacy and
  * troop losses follow the atom bomb.
  */
 export class ArtilleryStrikeExecution implements Execution {
   private active = true;
   private mg: Game;
-  private pathFinder: SteppingPathFinder<TileRef>;
+  private pathFinder: ParabolaUniversalPathFinder;
   private shell: Unit | null = null;
 
   constructor(
@@ -52,7 +56,7 @@ export class ArtilleryStrikeExecution implements Execution {
 
   init(mg: Game, ticks: number): void {
     this.mg = mg;
-    this.pathFinder = PathFinding.Air(mg);
+    this.pathFinder = UniversalPathFinding.Parabola(mg, { increment: SPEED });
   }
 
   tick(ticks: number): void {
@@ -64,17 +68,16 @@ export class ArtilleryStrikeExecution implements Execution {
       this.active = false;
       return;
     }
-    for (let i = 0; i < 3; i++) {
-      const result = this.pathFinder.next(this.shell.tile(), this.dst);
-      if (result.status === PathStatus.COMPLETE) {
-        this.detonate();
-        this.shell.setReachedTarget();
-        this.shell.delete(false);
-        this.active = false;
-        return;
-      } else if (result.status === PathStatus.NEXT) {
-        this.shell.move(result.node);
-      }
+    // The curve is drawn from the tile of the first call, the gun's.
+    const result = this.pathFinder.next(this.shell.tile(), this.dst, SPEED);
+    if (result.status === PathStatus.NEXT) {
+      this.shell.move(result.node);
+    } else if (result.status === PathStatus.COMPLETE) {
+      this.shell.move(result.node);
+      this.detonate();
+      this.shell.setReachedTarget();
+      this.shell.delete(false);
+      this.active = false;
     }
   }
 
@@ -170,8 +173,7 @@ export class ArtilleryStrikeExecution implements Execution {
     return ArtilleryStrikeExecutionSnapshot.write({
       active: this.active,
       // mg and the pathfinder are both set by init.
-      pathFinder:
-        this.mg === undefined ? null : airPathFinderState(this.pathFinder),
+      pathFinder: this.mg === undefined ? null : parabolaState(this.pathFinder),
       shell: w.unitOrNull(this.shell),
       player: w.player(this.player),
       dst: this.dst,
@@ -183,7 +185,7 @@ export class ArtilleryStrikeExecution implements Execution {
     this.active = s.active;
     if (s.pathFinder !== null) {
       this.mg = r.game;
-      this.pathFinder = restoreAirPathFinder(r.game, s.pathFinder);
+      this.pathFinder = restoreParabola(r.game, s.pathFinder);
     }
     this.shell = r.unitOrNull(s.shell);
     this.player = r.player(s.player);
@@ -194,7 +196,7 @@ export class ArtilleryStrikeExecution implements Execution {
 
 const ArtilleryStrikeStateSchema = z.object({
   active: z.boolean(),
-  pathFinder: AirPathFinderSchema.nullable(),
+  pathFinder: ParabolaSchema.nullable(),
   shell: zRef().nullable(),
   player: zPlayerRef(),
   dst: zTile(),

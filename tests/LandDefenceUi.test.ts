@@ -446,6 +446,38 @@ describe("aiming preview", () => {
     expect(calls).toEqual([]);
   });
 
+  it("arcs a strike from the gun that would fire, ignoring SAMs", () => {
+    const { controller } = aim(UnitType.ArtilleryStrike);
+    const shown: any[] = [];
+    controller.view.updateNukeTrajectory = (d: unknown) => shown.push(d);
+    controller.game.width = () => W;
+    controller.game.height = () => W;
+    controller.game.isValidCoord = () => true;
+    controller.game.isImpassable = () => false;
+    controller.game.ref = (x: number, y: number) => y * W + x;
+
+    controller.ghostUnit.buildableUnit.canBuild = 100 * W + 10;
+    controller.updateNukeTrajectoryPreview(100 * W + 100, "none");
+    controller.updateTrajectoryFrame(
+      controller.nukeTrajectoryStatic,
+      { x: 100.5, y: 100.5 },
+      true,
+    );
+    expect(shown[shown.length - 1]).toMatchObject({
+      p0x: 10,
+      p0y: 100,
+      p3x: 100,
+      p3y: 100,
+      p1y: 50,
+      tSamIntercept: 1,
+    });
+
+    // No gun in reach: no arc.
+    controller.ghostUnit.buildableUnit.canBuild = false;
+    controller.updateNukeTrajectoryPreview(100 * W + 900, "none");
+    expect(shown[shown.length - 1]).toBeNull();
+  });
+
   it("keeps the strike ghost for the next shot", () => {
     expect(shouldPreserveGhostAfterBuild(UnitType.ArtilleryStrike)).toBe(true);
   });
