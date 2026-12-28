@@ -26,6 +26,7 @@ import {
 } from "../../Transport";
 import { UIState } from "../../UIState";
 import { GameView } from "../../view";
+import { shipClassIcons } from "../ShipClassIcons";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
@@ -37,6 +38,9 @@ const atomBombIcon = assetUrl("images/NukeIconWhite.svg");
 const portIcon = assetUrl("images/PortIcon.svg");
 const samlauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
 const shieldIcon = assetUrl("images/ShieldIconWhite.svg");
+const landArtilleryIcon = assetUrl("images/LandArtilleryIconWhite.svg");
+const coastalBatteryIcon = assetUrl("images/CoastalBatteryIconWhite.svg");
+const artilleryStrikeIcon = assetUrl("images/ArtilleryStrikeIconWhite.svg");
 
 export interface BuildItemDisplay {
   unitType: PlayerBuildableUnitType;
@@ -74,6 +78,27 @@ const buildTable: BuildItemDisplay[][] = [
       icon: warshipIcon,
       description: "build_menu.desc.warship",
       key: "unit_type.warship",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Destroyer,
+      icon: shipClassIcons[UnitType.Destroyer],
+      description: "build_menu.desc.destroyer",
+      key: "unit_type.destroyer",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Battleship,
+      icon: shipClassIcons[UnitType.Battleship],
+      description: "build_menu.desc.battleship",
+      key: "unit_type.battleship",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Artillery,
+      icon: shipClassIcons[UnitType.Artillery],
+      description: "build_menu.desc.artillery",
+      key: "unit_type.artillery",
       countable: true,
     },
     {
@@ -117,6 +142,27 @@ const buildTable: BuildItemDisplay[][] = [
       description: "build_menu.desc.factory",
       key: "unit_type.factory",
       countable: true,
+    },
+    {
+      unitType: UnitType.LandArtillery,
+      icon: landArtilleryIcon,
+      description: "build_menu.desc.land_artillery",
+      key: "unit_type.land_artillery",
+      countable: true,
+    },
+    {
+      unitType: UnitType.CoastalBattery,
+      icon: coastalBatteryIcon,
+      description: "build_menu.desc.coastal_battery",
+      key: "unit_type.coastal_battery",
+      countable: true,
+    },
+    {
+      unitType: UnitType.ArtilleryStrike,
+      icon: artilleryStrikeIcon,
+      description: "build_menu.desc.artillery_strike",
+      key: "unit_type.artillery_strike",
+      countable: false,
     },
   ],
 ];

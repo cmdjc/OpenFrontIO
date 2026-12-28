@@ -2,16 +2,24 @@
  * The units tool's options.
  */
 
-import { Structures, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  Structures,
+  UnitType,
+  Warships,
+} from "@openfront/engine-api/game/GameTypes";
 import { html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 import "../../../components/OfIcon";
 import type { OfIconName } from "../../../components/OfIcon";
 import { styledSelect } from "../../../components/ui/StyledSelect";
 import { translateText } from "../../../Utils";
-import { MAX_WARSHIPS, type ScenarioDocument } from "../../ScenarioDocument";
+import {
+  MAX_WARSHIPS,
+  type ScenarioDocument,
+  structureLevelCap,
+} from "../../ScenarioDocument";
 import type { ScenarioEditor } from "../../ScenarioEditor";
-import type { UnitPick, UnitProblem } from "../../UnitTool";
+import type { StructureType, UnitPick, UnitProblem } from "../../UnitTool";
 import { field, INPUT, note } from "../EditorControls";
 
 export const UNIT_NAMES: Record<UnitPick, string> = {
@@ -21,23 +29,34 @@ export const UNIT_NAMES: Record<UnitPick, string> = {
   [UnitType.MissileSilo]: "unit_type.missile_silo",
   [UnitType.Port]: "unit_type.port",
   [UnitType.Factory]: "unit_type.factory",
+  [UnitType.LandArtillery]: "unit_type.land_artillery",
+  [UnitType.CoastalBattery]: "unit_type.coastal_battery",
   [UnitType.Warship]: "unit_type.warship",
+  [UnitType.Destroyer]: "unit_type.destroyer",
+  [UnitType.Battleship]: "unit_type.battleship",
+  [UnitType.Artillery]: "unit_type.artillery",
 };
 
-const UNIT_ICONS: Record<UnitPick, OfIconName> = {
+export const UNIT_ICONS: Record<UnitPick, OfIconName> = {
   [UnitType.City]: "city",
   [UnitType.DefensePost]: "shield",
   [UnitType.SAMLauncher]: "sam-launcher",
   [UnitType.MissileSilo]: "missile-silo",
   [UnitType.Port]: "port",
   [UnitType.Factory]: "factory",
+  [UnitType.LandArtillery]: "land-artillery",
+  [UnitType.CoastalBattery]: "coastal-battery",
   [UnitType.Warship]: "warship",
+  [UnitType.Destroyer]: "destroyer",
+  [UnitType.Battleship]: "battleship",
+  [UnitType.Artillery]: "artillery",
 };
 
 export const UNIT_PROBLEMS: Record<UnitProblem, string> = {
   disabled: "scenario_editor.unit_disabled",
   unowned: "scenario_editor.structure_unowned",
   no_shore: "scenario_editor.structure_no_shore",
+  no_water: "scenario_editor.structure_no_water",
   no_nation: "scenario_editor.warship_no_nation",
   land: "scenario_editor.warship_land",
   too_many: "scenario_editor.warship_too_many",
@@ -45,13 +64,18 @@ export const UNIT_PROBLEMS: Record<UnitProblem, string> = {
 
 export const MAX_STRUCTURE_LEVEL = 100;
 
+/** The highest level the tool places the structure at. */
+export function maxStructureLevel(type: StructureType): number {
+  return structureLevelCap(type) ?? MAX_STRUCTURE_LEVEL;
+}
+
 /** The unit types the document's settings allow. */
 export function unitTypes(
   ed: ScenarioEditor,
   doc: ScenarioDocument,
 ): UnitPick[] {
   const disabled = doc.config.disabledUnits ?? [];
-  const types: UnitPick[] = [...Structures.types, UnitType.Warship];
+  const types: UnitPick[] = [...Structures.types, ...Warships.types];
   return types.filter((t) => !disabled.includes(t));
 }
 
@@ -72,8 +96,9 @@ export function renderUnitTool(ed: ScenarioEditor) {
   const doc = ed.doc!;
   const types = unitTypes(ed, doc);
   const picked = placedType(ed, doc);
-  const warship = picked === UnitType.Warship;
+  const warship = Warships.has(picked);
   const levels = !warship && picked !== UnitType.DefensePost;
+  const maxLevel = warship ? 1 : maxStructureLevel(picked as StructureType);
   const unit = translateText("scenario_editor.unit_type");
   const owner = translateText("scenario_editor.warship_nation");
   return html`
@@ -119,18 +144,17 @@ export function renderUnitTool(ed: ScenarioEditor) {
             html`<input
               type="number"
               min="1"
-              max=${MAX_STRUCTURE_LEVEL}
+              max=${maxLevel}
               step="1"
               class=${INPUT}
               ?disabled=${!levels}
-              .value=${live(String(levels ? ed.structureLevel : 1))}
+              .value=${live(
+                String(levels ? Math.min(ed.structureLevel, maxLevel) : 1),
+              )}
               @change=${(e: Event) => {
                 const level = (e.target as HTMLInputElement).valueAsNumber;
                 if (Number.isInteger(level)) {
-                  ed.structureLevel = Math.max(
-                    1,
-                    Math.min(MAX_STRUCTURE_LEVEL, level),
-                  );
+                  ed.structureLevel = Math.max(1, Math.min(maxLevel, level));
                 }
                 ed.requestUpdate();
               }}

@@ -441,6 +441,61 @@ describe("editor commands", () => {
     expect(game.ticks()).toBe(0);
   });
 
+  test.each([UnitType.Destroyer, UnitType.Battleship, UnitType.Artillery])(
+    "remove_warship deletes a %s, and its tile counts as taken",
+    async (type) => {
+      const e = await editor();
+      const game = e.runner.game;
+      e.apply(ADD_FRANCE);
+      game.player("FRANCE01").buildUnit(type, e.water, { patrolTile: e.water });
+
+      expect(() =>
+        e.runner.applyEditorCommand({
+          type: "place_warship",
+          tile: e.water,
+          nation: "FRANCE01",
+        }),
+      ).toThrow(/already has a warship/);
+      e.apply({ type: "remove_warship", tile: e.water });
+
+      expect(game.units(type)).toEqual([]);
+    },
+  );
+
+  test.each([
+    UnitType.Destroyer,
+    UnitType.Battleship,
+    UnitType.Artillery,
+  ] as const)("place_warship with a shipType builds a %s", async (shipType) => {
+    const e = await editor();
+    const game = e.runner.game;
+    e.apply(ADD_FRANCE);
+    e.apply({
+      type: "place_warship",
+      tile: e.water,
+      nation: "FRANCE01",
+      shipType,
+    });
+    expect(game.units(UnitType.Warship)).toEqual([]);
+    const [ship] = game.units(shipType);
+    expect(ship.warshipState().patrolTile).toBe(e.water);
+    e.apply({ type: "remove_warship", tile: e.water });
+    expect(game.units(shipType)).toEqual([]);
+  });
+
+  test("place_warship refuses a disabled class", async () => {
+    const e = await editor({ disabledUnits: [UnitType.Battleship] });
+    e.apply(ADD_FRANCE);
+    expect(() =>
+      e.runner.applyEditorCommand({
+        type: "place_warship",
+        tile: e.water,
+        nation: "FRANCE01",
+        shipType: UnitType.Battleship,
+      }),
+    ).toThrow(/Battleship is disabled/);
+  });
+
   test("a warship whose water becomes land goes, and one beside it stays", async () => {
     const e = await editor();
     const game = e.runner.game;

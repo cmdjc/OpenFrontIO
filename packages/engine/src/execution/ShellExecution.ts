@@ -1,5 +1,5 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import { UnitType, Warships } from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
   zInt,
@@ -75,13 +75,21 @@ export class ShellExecution implements Execution {
         const targetType = this.target.type();
         const targetWasActive = this.target.isActive();
         this.target.modifyHealth(-this.effectOnTarget(), this._owner);
+        // A ship remembers the ship shelling it, to close in if outranged.
+        if (
+          this.ownerUnit.isActive() &&
+          Warships.has(this.ownerUnit.type()) &&
+          Warships.has(targetType)
+        ) {
+          this.target.recordAttacker(this.ownerUnit);
+        }
         // Award veterancy to the firing warship when this shell lands the
         // killing blow on an enemy warship or transport ship.
         if (
           targetWasActive &&
           !this.target.isActive() &&
           this.ownerUnit.isActive() &&
-          this.ownerUnit.type() === UnitType.Warship
+          Warships.has(this.ownerUnit.type())
         ) {
           this.ownerUnit.recordKill(targetType);
         }
@@ -109,6 +117,20 @@ export class ShellExecution implements Execution {
       damageMultiplier = Math.floor(
         (damageMultiplier * (100 + veterancy * bonusPercent)) / 100,
       );
+    }
+
+    const shooter = this.ownerUnit.type();
+    // Defense posts fire shells too; only ships have a class.
+    if (Warships.has(shooter)) {
+      const { damagePercent } = this.mg.config().shipStats(shooter);
+      damageMultiplier = Math.floor((damageMultiplier * damagePercent) / 100);
+      const target = this.target.type();
+      if (
+        shooter === UnitType.Destroyer &&
+        (target === UnitType.Battleship || target === UnitType.Artillery)
+      ) {
+        damageMultiplier *= 2;
+      }
     }
 
     return Math.round((baseDamage / 250) * damageMultiplier);

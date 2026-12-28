@@ -151,6 +151,14 @@
       "Missile Silo": {
         "scale": 1.55,
         "iconFill": 0.85
+      },
+      "Land Artillery": {
+        "scale": 1.4,
+        "iconFill": 0.8
+      },
+      "Coastal Battery": {
+        "scale": 1.2,
+        "iconFill": 0.8
       }
     },
     "highlightOutlineWidth": 0.04,
@@ -396,6 +404,14 @@
       "radius": 18,
       "intensity": 1.2
     },
+    "Land Artillery": {
+      "radius": 18,
+      "intensity": 1.2
+    },
+    "Coastal Battery": {
+      "radius": 18,
+      "intensity": 1.2
+    },
     "Transport": {
       "radius": 6,
       "intensity": 2.7
@@ -405,6 +421,18 @@
       "intensity": 2.7
     },
     "Warship": {
+      "radius": 10,
+      "intensity": 2.8
+    },
+    "Destroyer": {
+      "radius": 10,
+      "intensity": 2.8
+    },
+    "Battleship": {
+      "radius": 10,
+      "intensity": 2.8
+    },
+    "Artillery": {
       "radius": 10,
       "intensity": 2.8
     },

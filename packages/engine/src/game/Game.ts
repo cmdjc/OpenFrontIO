@@ -73,6 +73,18 @@ export interface UnitParamsMap {
     patrolTile: TileRef;
   };
 
+  [UnitType.Destroyer]: {
+    patrolTile: TileRef;
+  };
+
+  [UnitType.Battleship]: {
+    patrolTile: TileRef;
+  };
+
+  [UnitType.Artillery]: {
+    patrolTile: TileRef;
+  };
+
   [UnitType.Shell]: Record<string, never>;
 
   [UnitType.SAMMissile]: {
@@ -121,6 +133,12 @@ export interface UnitParamsMap {
   [UnitType.SAMLauncher]: Record<string, never>;
 
   [UnitType.City]: Record<string, never>;
+
+  [UnitType.LandArtillery]: Record<string, never>;
+
+  [UnitType.CoastalBattery]: Record<string, never>;
+
+  [UnitType.ArtilleryStrike]: Record<string, never>;
 }
 
 // Type helper to get params type for a specific unit type
@@ -272,6 +290,10 @@ export interface Unit extends UnitLike {
   // Warship veterancy
   /** Current veterancy level from warshipState (0 for non-warships). */
   veterancy(): number;
+  /** Remember the ship that last shelled this one; see lastAttack. */
+  recordAttacker(attacker: Unit): void;
+  /** Who recordAttacker last named, and on which tick. */
+  lastAttack(): { attacker: Unit; tick: Tick } | undefined;
   /** Record this warship destroying an enemy unit (drives veterancy gain). */
   recordKill(targetType: UnitType): void;
   /** Record this warship capturing a trade ship (drives veterancy gain). */

@@ -4,6 +4,7 @@ import {
   PlayerType,
   Relation,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { AllianceView } from "@openfront/engine-api/game/GameUpdates";
 import { UnitLike } from "@openfront/engine-api/game/ReadViews";
@@ -48,10 +49,11 @@ import {
   getPlayerIcons,
   IMAGE_ICON_KIND,
 } from "../PlayerIcons";
+import { shipClassIcons } from "../ShipClassIcons";
 import { ShowPlayerChatEvent } from "./ChatModal";
 import { ShowPlayerEmojiMenuEvent } from "./EmojiTable";
-import { ImmunityBarVisibleEvent } from "./ImmunityTimer";
 import "./RelationSmiley";
+import { ImmunityBarVisibleEvent } from "./ImmunityTimer";
 import { CloseRadialMenuEvent } from "./RadialMenu";
 import { SpawnBarVisibleEvent } from "./SpawnTimer";
 import { visiblePlayerCard } from "./VisiblePlayerCard";
@@ -71,6 +73,8 @@ const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
 const missileSiloIcon = assetUrl("images/MissileSiloIconWhite.svg");
 const portIcon = assetUrl("images/PortIcon.svg");
 const samLauncherIcon = assetUrl("images/SamLauncherIconWhite.svg");
+const landArtilleryIcon = assetUrl("images/LandArtilleryIconWhite.svg");
+const coastalBatteryIcon = assetUrl("images/CoastalBatteryIconWhite.svg");
 const soldierIcon = assetUrl("images/SoldierIcon.svg");
 
 function euclideanDistWorld(
@@ -287,7 +291,7 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
       this.setVisible(true);
     } else if (!this.game.isLand(tile)) {
       const units = this.game
-        .units(UnitType.Warship, UnitType.TradeShip, UnitType.TransportShip)
+        .units(...Warships.types, UnitType.TradeShip, UnitType.TransportShip)
         .filter((u) => euclideanDistWorld(worldCoord, u.tile(), this.game) < 50)
         .sort(distSortUnitWorld(worldCoord, this.game));
 
@@ -402,6 +406,35 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
           <span>${player.totalUnitLevels(type)}</span>
         </div>`
       : "";
+  }
+
+  // Only the classes the player has, to keep the card short.
+  private renderShipClassCounts(player: PlayerView) {
+    const count = (type: UnitType, icon: string) =>
+      !this.game.config().isUnitDisabled(type) &&
+      player.totalUnitLevels(type) > 0
+        ? this.displayUnitCount(player, type, icon)
+        : "";
+    return [
+      count(UnitType.Destroyer, shipClassIcons[UnitType.Destroyer]),
+      count(UnitType.Battleship, shipClassIcons[UnitType.Battleship]),
+      count(UnitType.Artillery, shipClassIcons[UnitType.Artillery]),
+    ];
+  }
+
+  // As with the ship classes, only the ones the player has.
+  private renderLandDefenceCounts(player: PlayerView) {
+    return (
+      [
+        [UnitType.LandArtillery, landArtilleryIcon],
+        [UnitType.CoastalBattery, coastalBatteryIcon],
+      ] as const
+    ).map(([type, icon]) =>
+      !this.game.config().isUnitDisabled(type) &&
+      player.totalUnitLevels(type) > 0
+        ? this.displayUnitCount(player, type, icon)
+        : "",
+    );
   }
 
   private allianceExpirationText(alliance: AllianceView) {
@@ -797,9 +830,9 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
               ${allianceHtml ?? ""}
             </div>
             <!-- The six counts take 308px in a row; short of that, two rows
-                 of three. -->
+                 of three. Owned ship classes wrap onto another row. -->
             <div
-              class="flex gap-0.5 lg:gap-1 items-center mt-0.5 lg:@max-[460px]:basis-full lg:@max-[460px]:flex-wrap lg:@max-[308px]:max-w-38"
+              class="flex flex-wrap gap-0.5 lg:gap-1 items-center mt-0.5 lg:@max-[460px]:basis-full lg:@max-[308px]:max-w-38"
             >
               ${this.displayUnitCount(player, UnitType.City, cityIcon)}
               ${this.displayUnitCount(player, UnitType.Factory, factoryIcon)}
@@ -815,6 +848,8 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
                 samLauncherIcon,
               )}
               ${this.displayUnitCount(player, UnitType.Warship, warshipIcon)}
+              ${this.renderShipClassCounts(player)}
+              ${this.renderLandDefenceCounts(player)}
             </div>
           </div>
         </div>

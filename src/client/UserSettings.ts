@@ -36,6 +36,13 @@ export function getDefaultKeybinds(isMac: boolean): Record<string, string> {
     buildMissileSilo: "Digit5",
     buildSamLauncher: "Digit6",
     buildWarship: "Digit7",
+    // Unbound until the player picks a key.
+    buildDestroyer: "Null",
+    buildBattleship: "Null",
+    buildArtillery: "Null",
+    buildLandArtillery: "Null",
+    buildCoastalBattery: "Null",
+    buildArtilleryStrike: "Null",
     buildAtomBomb: "Digit8",
     buildHydrogenBomb: "Digit9",
     buildMIRV: "Digit0",

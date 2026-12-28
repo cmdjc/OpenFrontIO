@@ -170,7 +170,7 @@ void main() {
   }
 
   // train cosmetic: the train sprites (engine, carriage, loaded carriage) are
-  // the last three atlas columns. The engine is drawn entirely in the border
+  // atlas columns TRAIN_FIRST_COL to TRAIN_LAST_COL. The engine is drawn entirely in the border
   // band and the carriages are a border-band frame around a territory-band
   // fill, so recolor both bands — the border band darkened — to keep that
   // engine/frame/fill structure while the whole train takes the effect.
@@ -178,7 +178,8 @@ void main() {
   // 5×5 train sprites fill only the middle of the 13-tile unit cell, so an
   // icon-space gradient would show a sliver of the palette per car, whereas a
   // world-space one runs along the whole train.
-  if (vAtlasCol > float(TRAIN_FIRST_COL) - 0.1) {
+  if (vAtlasCol > float(TRAIN_FIRST_COL) - 0.1 &&
+      vAtlasCol < float(TRAIN_LAST_COL) + 0.1) {
     vec3 effectRGB;
     float diag = vWorldPos.x + vWorldPos.y;
     if (spriteEffectColor(TRAIN_EFFECT_ROW_BASE, int(vOwnerID + 0.5), diag, false, effectRGB)) {
@@ -190,8 +191,8 @@ void main() {
   // Flag states (uint8 passed as float via vertex attribute):
   //   0 = normal
   //   1 = flicker (nukes/warheads — cycling hot colors)
-  //   2 = angry (warships attacking — outer ring (180 band) solid red)
-  //   4 = retreating (warships fleeing to port — blinking black center)
+  //   2 = angry (ships attacking — outer ring (180 band) solid red)
+  //   4 = retreating (ships fleeing to port — blinking black center)
   float retreatBlink = 0.0;
   if (abs(vFlags - FLAG_ANGRY) < 0.1) {
     // Angry: the outer ring (180) and center (100) go red via territoryColor

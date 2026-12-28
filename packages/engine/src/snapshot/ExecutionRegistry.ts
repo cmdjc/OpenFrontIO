@@ -3,9 +3,12 @@ import { AllianceExtensionExecutionSnapshot } from "../execution/alliance/Allian
 import { AllianceRejectExecutionSnapshot } from "../execution/alliance/AllianceRejectExecution";
 import { AllianceRequestExecutionSnapshot } from "../execution/alliance/AllianceRequestExecution";
 import { BreakAllianceExecutionSnapshot } from "../execution/alliance/BreakAllianceExecution";
+import { ArtilleryShellExecutionSnapshot } from "../execution/ArtilleryShellExecution";
+import { ArtilleryStrikeExecutionSnapshot } from "../execution/ArtilleryStrikeExecution";
 import { AttackExecutionSnapshot } from "../execution/AttackExecution";
 import { BoatRetreatExecutionSnapshot } from "../execution/BoatRetreatExecution";
 import { CityExecutionSnapshot } from "../execution/CityExecution";
+import { CoastalBatteryExecutionSnapshot } from "../execution/CoastalBatteryExecution";
 import { ConstructionExecutionSnapshot } from "../execution/ConstructionExecution";
 import { CrowdControlExecutionSnapshot } from "../execution/CrowdControlExecution";
 import { DefensePostExecutionSnapshot } from "../execution/DefensePostExecution";
@@ -17,6 +20,7 @@ import { EmbargoAllExecutionSnapshot } from "../execution/EmbargoAllExecution";
 import { EmbargoExecutionSnapshot } from "../execution/EmbargoExecution";
 import { EmojiExecutionSnapshot } from "../execution/EmojiExecution";
 import { FactoryExecutionSnapshot } from "../execution/FactoryExecution";
+import { LandArtilleryExecutionSnapshot } from "../execution/LandArtilleryExecution";
 import { MarkDisconnectedExecutionSnapshot } from "../execution/MarkDisconnectedExecution";
 import { MirvExecutionSnapshot } from "../execution/MIRVExecution";
 import { MissileSiloExecutionSnapshot } from "../execution/MissileSiloExecution";
@@ -57,6 +61,7 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   AllianceExtensionExecutionSnapshot,
   AllianceRejectExecutionSnapshot,
   AllianceRequestExecutionSnapshot,
+  ArtilleryShellExecutionSnapshot,
   AttackExecutionSnapshot,
   BoatRetreatExecutionSnapshot,
   BreakAllianceExecutionSnapshot,
@@ -64,6 +69,7 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   ConstructionExecutionSnapshot,
   CrowdControlExecutionSnapshot,
   DefensePostExecutionSnapshot,
+  CoastalBatteryExecutionSnapshot,
   DeleteUnitExecutionSnapshot,
   DonateGoldExecutionSnapshot,
   DonateTroopsExecutionSnapshot,
@@ -77,6 +83,8 @@ export const EXECUTION_SNAPSHOT_TYPES = [
   MissileSiloExecutionSnapshot,
   MoveWarshipExecutionSnapshot,
   NationExecutionSnapshot,
+  ArtilleryStrikeExecutionSnapshot,
+  LandArtilleryExecutionSnapshot,
   NoOpExecutionSnapshot,
   NukeExecutionSnapshot,
   PauseExecutionSnapshot,

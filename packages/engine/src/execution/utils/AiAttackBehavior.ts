@@ -5,6 +5,8 @@ import {
   Structures,
   TerraNullius,
   UnitType,
+  Warships,
+  WarshipType,
 } from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
@@ -451,7 +453,6 @@ export abstract class AiAttackBehavior {
       default:
         assertNever(difficulty);
     }
-    const rangeSquared = this.dangerRange() ** 2;
     const ourStep = Math.max(1, Math.floor(ours.length / 32));
     const ourSample = ours.filter((_, i) => i % ourStep === 0);
     const candidates: { tile: TileRef; dist: number }[] = [];
@@ -460,7 +461,9 @@ export abstract class AiAttackBehavior {
       const tile = theirs[i];
       if (
         warships.some(
-          (w) => this.game.euclideanDistSquared(w.tile(), tile) <= rangeSquared,
+          (w) =>
+            this.game.euclideanDistSquared(w.tile(), tile) <=
+            this.dangerRange(w) ** 2,
         )
       ) {
         continue;
@@ -490,19 +493,21 @@ export abstract class AiAttackBehavior {
 
   protected hostileWarships(): Unit[] {
     return this.game
-      .units(UnitType.Warship)
+      .units(Warships.types)
       .filter(
         (w) =>
           w.owner() !== this.player &&
           !w.isUnderConstruction() &&
           w.warshipState().state !== "docked" &&
+          this.game.config().shipStats(w.type() as WarshipType).attacksShips &&
           w.owner().canAttackPlayer(this.player, true),
       );
   }
 
-  // Warship targeting range, plus what it may move while our boat approaches
-  protected dangerRange(): number {
-    return this.game.config().warshipTargettingRange() + 20;
+  // The ship's targeting range, plus what it may move while our boat approaches
+  protected dangerRange(ship: Unit): number {
+    const type = ship.type() as WarshipType;
+    return this.game.config().shipStats(type).range + 20;
   }
 
   // Tiles a boat sails from launch to the shore at target, and the hostile warship that sinks it

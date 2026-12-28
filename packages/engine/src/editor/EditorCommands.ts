@@ -6,8 +6,16 @@ import {
   PlayerType,
   Structures,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { Game, Player, Unit } from "../game/Game";
+import { nearWaterTest } from "../game/NearWater";
+
+/** Whether a Coastal Battery could be built on the tile. */
+function hasBatteryWater(game: Game, tile: TileRef): boolean {
+  const range = game.config().coastalBatteryWaterRange();
+  return nearWaterTest(game.map(), tile, 0, range)(tile);
+}
 
 /**
  * Applies one scenario editor command (docs/ScenarioEditor.md) through the
@@ -115,11 +123,23 @@ export function applyEditorCommand(
       if (command.unit === UnitType.Port && !game.isShore(command.tile)) {
         throw new Error(`a port needs a shore tile, ${command.tile} is not`);
       }
+      if (
+        command.unit === UnitType.CoastalBattery &&
+        !hasBatteryWater(game, command.tile)
+      ) {
+        throw new Error(
+          `a coastal battery needs water nearby, ${command.tile} has none`,
+        );
+      }
       if (game.config().isUnitDisabled(command.unit)) {
         throw new Error(`${command.unit} is disabled in this game`);
       }
       if (command.level > 1 && !game.unitInfo(command.unit).upgradable) {
         throw new Error(`${command.unit} has no levels`);
+      }
+      const maxLevel = game.unitInfo(command.unit).maxLevel;
+      if (maxLevel !== undefined && command.level > maxLevel) {
+        throw new Error(`${command.unit} stops at level ${maxLevel}`);
       }
       if (structureAt(game, command.tile) !== undefined) {
         throw new Error(`tile ${command.tile} already has a structure`);
@@ -150,8 +170,9 @@ export function applyEditorCommand(
       if (!game.isWater(command.tile)) {
         throw new Error(`a warship needs water, tile ${command.tile} is not`);
       }
-      if (game.config().isUnitDisabled(UnitType.Warship)) {
-        throw new Error(`${UnitType.Warship} is disabled in this game`);
+      const shipType = command.shipType ?? UnitType.Warship;
+      if (game.config().isUnitDisabled(shipType)) {
+        throw new Error(`${shipType} is disabled in this game`);
       }
       if (warshipAt(game, command.tile) !== undefined) {
         throw new Error(`tile ${command.tile} already has a warship`);
@@ -159,7 +180,7 @@ export function applyEditorCommand(
       // Built as play builds it, but free, and on its tile rather than at a
       // port: it patrols around where the author put it.
       const gold = n.gold();
-      n.buildUnit(UnitType.Warship, command.tile, { patrolTile: command.tile });
+      n.buildUnit(shipType, command.tile, { patrolTile: command.tile });
       n.setGold(gold);
       return;
     }
@@ -227,6 +248,10 @@ export function applyEditorCommand(
       for (const port of game.units(UnitType.Port)) {
         if (!game.isShore(port.tile())) port.delete(false);
       }
+      // And a coastal battery needs its water.
+      for (const battery of game.units(UnitType.CoastalBattery)) {
+        if (!hasBatteryWater(game, battery.tile())) battery.delete(false);
+      }
       return;
     }
     case "end_terrain_edit":
@@ -270,5 +295,5 @@ function structureAt(game: Game, tile: TileRef): Unit | undefined {
 }
 
 function warshipAt(game: Game, tile: TileRef): Unit | undefined {
-  return game.units(UnitType.Warship).find((u) => u.tile() === tile);
+  return game.units(Warships.types).find((u) => u.tile() === tile);
 }

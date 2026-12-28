@@ -24,6 +24,7 @@ import {
   PlayerType,
   Structures,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import {
   ErrorUpdate,
@@ -452,7 +453,7 @@ export class GameRunner {
       // as a structure stands on its nation's land.
       if (spawnTile === undefined) {
         player.removeAllAlliances();
-        for (const warship of player.units(UnitType.Warship)) {
+        for (const warship of player.units(Warships.types)) {
           warship.delete(false);
         }
         continue;
@@ -466,7 +467,7 @@ export class GameRunner {
     }
     // And every warship the one it gets when built, patrolling around its
     // tile.
-    for (const warship of this.game.units(UnitType.Warship)) {
+    for (const warship of this.game.units(Warships.types)) {
       this.game.addExecution(new WarshipExecution(warship));
     }
     this.game.endSpawnPhase();

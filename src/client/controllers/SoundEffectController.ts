@@ -131,6 +131,9 @@ export class SoundEffectController implements Controller {
       case UnitType.HydrogenBomb:
         this.onNukeDetonation(unit, "hydrogen-hit");
         break;
+      case UnitType.ArtilleryStrike:
+        this.onNukeDetonation(unit, "atom-hit");
+        break;
     }
   }
 
@@ -157,7 +160,19 @@ export class SoundEffectController implements Controller {
       case UnitType.MIRV:
         this.emit("mirv-launch");
         break;
+      case UnitType.ArtilleryStrike:
+        this.emit("atom-launch");
+        break;
+      case UnitType.LandArtillery:
+        if (unit.owner() === myPlayer) this.emit("silo-built");
+        break;
+      case UnitType.CoastalBattery:
+        if (unit.owner() === myPlayer) this.emit("build-defense-post");
+        break;
       case UnitType.Warship:
+      case UnitType.Destroyer:
+      case UnitType.Battleship:
+      case UnitType.Artillery:
         if (unit.owner() === myPlayer) this.emit("build-warship");
         break;
       case UnitType.City:

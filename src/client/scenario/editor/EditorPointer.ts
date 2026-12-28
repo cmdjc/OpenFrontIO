@@ -2,7 +2,7 @@
  * Pointer and wheel input over the editor's map, by the picked tool.
  */
 
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import { Warships } from "@openfront/engine-api/game/GameTypes";
 import { MouseMoveEvent } from "../../InputHandler";
 import { type RenderSettings, renderDpr } from "../../render/gl";
 import { IMPASSABLE, WATER, isOwnable, land } from "../ScenarioDocument";
@@ -403,7 +403,7 @@ export function clickUnit(
   if (tx < 0 || ty < 0 || tx >= doc.width || ty >= doc.height) return;
   const structure = ed.session?.structure ?? null;
   const reach = (type: UnitPick) =>
-    type === UnitType.Warship || structure === null
+    Warships.has(type) || structure === null
       ? UNIT_REACH
       : structureReach(type, camera.zoom, renderDpr(), structure);
   const result = unitClick(

@@ -8,11 +8,15 @@ import {
   TerraNullius,
   Tick,
   UnitType,
+  WarshipType,
 } from "@openfront/engine-api/game/GameTypes";
 import { PlayerLike } from "@openfront/engine-api/game/ReadViews";
 import { TeamCountConfig } from "@openfront/engine-api/Schemas";
 import { NukeType } from "@openfront/engine-api/StatsSchemas";
-import { Config } from "@openfront/engine-lib/configuration/Config";
+import {
+  Config,
+  COASTAL_BATTERY_WATER_RANGE,
+} from "@openfront/engine-lib/configuration/Config";
 import { exp, log, pow2 } from "@openfront/engine-lib/DetMath";
 import {
   assertNever,
@@ -119,6 +123,19 @@ function terrainAttackBase(terrain: TerrainType): {
     default:
       throw new Error(`terrain type ${terrain} not supported`);
   }
+}
+
+export interface ShipStats {
+  /** How far it sees and shoots, in tiles. */
+  range: number;
+  reloadTicks: number;
+  /** Shell damage as an integer percent of a Warship's. */
+  damagePercent: number;
+  /** Moves per two ticks: 1 is every other tick, 2 every tick. */
+  stepsPer2Ticks: number;
+  /** Shoots ships and transports. */
+  attacksShips: boolean;
+  capturesTrade: boolean;
 }
 
 /**
@@ -354,6 +371,17 @@ export class EngineConfig extends Config {
           (numUnits: number) => Math.min(1_000_000, (numUnits + 1) * 250_000),
           UnitType.Warship,
         );
+      case UnitType.Destroyer:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(600_000, (numUnits + 1) * 150_000),
+          UnitType.Destroyer,
+        );
+      case UnitType.Battleship:
+      case UnitType.Artillery:
+        return this.costWrapper(
+          (numUnits: number) => Math.min(2_000_000, (numUnits + 1) * 500_000),
+          type,
+        );
       case UnitType.Port:
         return this.costWrapper(
           (numUnits: number) => Math.min(1_000_000, pow2(numUnits) * 125_000),
@@ -386,6 +414,12 @@ export class EngineConfig extends Config {
           (numUnits: number) => Math.min(3_000_000, (numUnits + 1) * 1_500_000),
           UnitType.SAMLauncher,
         );
+      case UnitType.LandArtillery:
+        return this.costWrapper(() => 1_500_000, UnitType.LandArtillery);
+      case UnitType.CoastalBattery:
+        return this.costWrapper(() => 300_000, UnitType.CoastalBattery);
+      case UnitType.ArtilleryStrike:
+        return this.costWrapper(() => 300_000, UnitType.ArtilleryStrike);
       case UnitType.City:
         return this.costWrapper(
           (numUnits: number) => Math.min(1_000_000, pow2(numUnits) * 125_000),
@@ -756,6 +790,55 @@ export class EngineConfig extends Config {
     return 20;
   }
 
+  /** Combat and movement numbers of a ship class. */
+  shipStats(type: WarshipType): ShipStats {
+    switch (type) {
+      case UnitType.Warship:
+        return {
+          range: this.warshipTargettingRange(),
+          reloadTicks: this.warshipShellAttackRate(),
+          damagePercent: 100,
+          stepsPer2Ticks: 2,
+          attacksShips: true,
+          capturesTrade: true,
+        };
+      case UnitType.Destroyer:
+        return {
+          range: 100,
+          reloadTicks: 15,
+          damagePercent: 60,
+          stepsPer2Ticks: 4,
+          attacksShips: true,
+          capturesTrade: true,
+        };
+      case UnitType.Battleship:
+        return {
+          range: 150,
+          reloadTicks: 20,
+          damagePercent: 160,
+          stepsPer2Ticks: 2,
+          attacksShips: true,
+          capturesTrade: false,
+        };
+      case UnitType.Artillery:
+        return {
+          range: 260,
+          reloadTicks: 150,
+          damagePercent: 0,
+          stepsPer2Ticks: 1,
+          attacksShips: false,
+          capturesTrade: false,
+        };
+      default:
+        assertNever(type);
+    }
+  }
+
+  /** How close to water a Coastal Battery must be built. */
+  coastalBatteryWaterRange(): number {
+    return COASTAL_BATTERY_WATER_RANGE;
+  }
+
   warshipDockingRange(): number {
     return 5;
   }
@@ -807,6 +890,10 @@ export class EngineConfig extends Config {
 
   defensePostShellAttackRate(): number {
     return 100;
+  }
+
+  coastalBatteryReloadTicks(level: number): number {
+    return Math.floor(40 / level);
   }
 
   safeFromPiratesCooldownMax(): number {

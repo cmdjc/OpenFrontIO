@@ -192,6 +192,8 @@ export interface UnitInfo {
   damage?: number;
   constructionDuration?: number;
   upgradable?: boolean;
+  // The highest level an upgradable structure reaches; unset means no limit.
+  maxLevel?: number;
 }
 
 function unitTypeGroup<T extends readonly UnitType[]>(types: T) {
@@ -220,6 +222,13 @@ export enum UnitType {
   MIRVWarhead = "MIRV Warhead",
   Train = "Train",
   Factory = "Factory",
+  Destroyer = "Destroyer",
+  Battleship = "Battleship",
+  Artillery = "Artillery",
+  LandArtillery = "Land Artillery",
+  CoastalBattery = "Coastal Battery",
+  // A shot a Land Artillery fires, bought like a bomb. A unit only in flight.
+  ArtilleryStrike = "Artillery Strike",
 }
 
 export enum TrainType {
@@ -235,11 +244,23 @@ export const Nukes = unitTypeGroup([
   UnitType.MIRV,
 ] as const);
 
+// Every ship class. Use this wherever the code means "any warship"; plain
+// UnitType.Warship means that class only.
+export const Warships = unitTypeGroup([
+  UnitType.Warship,
+  UnitType.Destroyer,
+  UnitType.Battleship,
+  UnitType.Artillery,
+] as const);
+
+export type WarshipType = (typeof Warships.types)[number];
+
 export const BuildableAttacks = unitTypeGroup([
   UnitType.AtomBomb,
   UnitType.HydrogenBomb,
   UnitType.MIRV,
-  UnitType.Warship,
+  UnitType.ArtilleryStrike,
+  ...Warships.types,
 ] as const);
 
 export const Structures = unitTypeGroup([
@@ -249,6 +270,8 @@ export const Structures = unitTypeGroup([
   UnitType.MissileSilo,
   UnitType.Port,
   UnitType.Factory,
+  UnitType.LandArtillery,
+  UnitType.CoastalBattery,
 ] as const);
 
 export const BuildMenus = unitTypeGroup([

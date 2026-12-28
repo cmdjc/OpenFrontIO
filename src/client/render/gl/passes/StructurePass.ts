@@ -2,7 +2,7 @@
  * StructurePass — GPU-rendered structures with icon sprites.
  *
  * Renders a filled circle in player color with a white icon overlay,
- * sampled from a pre-built 6-column sprite atlas (generate-sprite-atlases.mjs).
+ * sampled from a pre-built 8-column sprite atlas.
  *
  * Two LODs based on zoom:
  *   - zoom > 0.5: full icon with circle background
@@ -17,8 +17,10 @@
 import type { GhostPreviewData, RendererConfig, UnitState } from "../../types";
 import {
   UT_CITY,
+  UT_COASTAL_BATTERY,
   UT_DEFENSE_POST,
   UT_FACTORY,
+  UT_LAND_ARTILLERY,
   UT_MISSILE_SILO,
   UT_PORT,
   UT_SAM_LAUNCHER,
@@ -53,6 +55,8 @@ const STRUCTURE_ORDER = [
   UT_DEFENSE_POST,
   UT_SAM_LAUNCHER,
   UT_MISSILE_SILO,
+  UT_LAND_ARTILLERY,
+  UT_COASTAL_BATTERY,
 ] as const;
 
 const ATLAS_COLS = STRUCTURE_ORDER.length;
@@ -115,7 +119,7 @@ export class StructurePass {
 
   private instanceCount = 0;
 
-  /** unitType string → atlas column index (0–5) */
+  /** unitType string → atlas column index (0–7) */
   private typeToAtlasCol = new Map<string, number>();
   private mapW: number;
 

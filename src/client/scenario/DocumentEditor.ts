@@ -27,6 +27,7 @@ import {
   checkTile,
   isAuthoredTerrain,
   isOwnable,
+  hasBatteryWater,
   isShore,
   type MapNation,
   MapNationSchema,
@@ -46,7 +47,6 @@ import {
   smallestTeam,
   structureAt,
   warshipAt,
-  warshipsAllowed,
 } from "./ScenarioDocument";
 import { type SendCommand, sendTerrain } from "./ScenarioReplay";
 
@@ -438,8 +438,10 @@ export class DocumentEditor {
         doc.structures = doc.structures.filter(
           (s) => !disabled.includes(s.type),
         );
-        const warships = warshipsAllowed(config) ? [] : doc.warships;
-        if (warships.length > 0) doc.warships = [];
+        const shipDisabled = (w: ScenarioWarship) =>
+          disabled.includes(w.shipType ?? UnitType.Warship);
+        const warships = doc.warships.filter(shipDisabled);
+        doc.warships = doc.warships.filter((w) => !shipDisabled(w));
         const alliances = alliancesAllowed(config) ? [] : doc.alliances;
         if (alliances.length > 0) doc.alliances = [];
         for (const s of structures) {
@@ -540,19 +542,23 @@ export class DocumentEditor {
           ...this.removeWarships((w) => kindChanged.has(w.tile)),
           ...this.clearSpawns((t) => kindChanged.has(t)),
         ];
-        // A port needs a shore, which an edit beside it can take away. The
-        // engine checks after each set_terrain, so the document writes the
-        // terrain in the same batches sendTerrain sends, checking after each.
-        // Undo writes the batches back last first, so it passes through the
-        // same terrain the edit did, where every port it keeps had a shore.
+        // A port needs a shore and a coastal battery water nearby, which an
+        // edit beside them can take away. The engine checks after each
+        // set_terrain, so the document writes the terrain in the same batches
+        // sendTerrain sends, checking after each. Undo writes the batches back
+        // last first, so it passes through the same terrain the edit did,
+        // where every structure it keeps could stand.
         const undoTerrain: Edit[] = [];
         for (let i = 0; i < tiles.length; i += this.terrainBatch) {
           const batch = tiles.slice(i, i + this.terrainBatch);
           for (const t of batch) doc.terrain[t] = terrain.get(t)!;
-          const ports = this.removeStructures(
-            (s) => s.type === UnitType.Port && !isShore(doc, s.tile),
+          const stranded = this.removeStructures(
+            (s) =>
+              (s.type === UnitType.Port && !isShore(doc, s.tile)) ||
+              (s.type === UnitType.CoastalBattery &&
+                !hasBatteryWater(doc, s.tile)),
           );
-          for (const port of ports) lost.push(port);
+          for (const edit of stranded) lost.push(edit);
           undoTerrain.unshift({
             type: "set_terrain",
             tiles: batch,

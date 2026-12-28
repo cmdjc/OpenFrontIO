@@ -87,6 +87,7 @@ import {
 } from "./Game";
 import { GameImpl } from "./GameImpl";
 import { diffPlayerUpdate, packAttackTroopDeltas } from "./GameUpdateUtils";
+import { nearWaterTest } from "./NearWater";
 import {
   bumpTraversalGeneration,
   tileTraversalScratch,
@@ -138,6 +139,8 @@ Object.freeze(EMPTY_STRING_ARRAY);
 Object.freeze(EMPTY_ATTACK_UPDATES);
 Object.freeze(EMPTY_ALLIANCE_VIEWS);
 Object.freeze(EMPTY_EMOJIS);
+
+const STRUCTURE_SEARCH_RADIUS = 15;
 
 export class PlayerImpl implements Player {
   public _lastTileChange: number = 0;
@@ -1520,6 +1523,9 @@ export class PlayerImpl implements Player {
     if (unit.owner() !== this) {
       return false;
     }
+    if (unit.level() >= (unit.info().maxLevel ?? Infinity)) {
+      return false;
+    }
     return true;
   }
 
@@ -1567,6 +1573,8 @@ export class PlayerImpl implements Player {
       const cost = config.unitInfo(u).cost(mg, this);
       let canUpgrade: number | false = false;
       let canBuild: TileRef | false = false;
+      // How many upgrades the unit under the cursor has left.
+      let upgradesLeft = MAX_UPGRADE_AMOUNT;
 
       if (tile !== null && this.canBuildUnitType(u, cost) && !inSpawnPhase) {
         if (this.canUpgradeUnitType(u)) {
@@ -1576,6 +1584,13 @@ export class PlayerImpl implements Player {
             this.isUnitValidToUpgrade(existingUnit)
           ) {
             canUpgrade = existingUnit.id();
+            const { maxLevel } = existingUnit.info();
+            if (maxLevel !== undefined) {
+              upgradesLeft = Math.min(
+                upgradesLeft,
+                maxLevel - existingUnit.level(),
+              );
+            }
           }
         }
         canBuild = this.canSpawnUnitType(u, tile, validTiles);
@@ -1591,9 +1606,9 @@ export class PlayerImpl implements Player {
       // already had n extra units — cost(mg, this, n).
       let upgradeCosts: Gold[] | undefined;
       if (canUpgrade !== false) {
-        upgradeCosts = new Array<Gold>(MAX_UPGRADE_AMOUNT);
+        upgradeCosts = new Array<Gold>(upgradesLeft);
         let total = 0n;
-        for (let n = 0; n < MAX_UPGRADE_AMOUNT; n++) {
+        for (let n = 0; n < upgradesLeft; n++) {
           total += config.unitInfo(u).cost(mg, this, n);
           upgradeCosts[n] = total;
         }
@@ -1649,10 +1664,17 @@ export class PlayerImpl implements Player {
       case UnitType.Port:
         return this.portSpawn(targetTile, validTiles);
       case UnitType.Warship:
+      case UnitType.Destroyer:
+      case UnitType.Battleship:
+      case UnitType.Artillery:
         return this.warshipSpawn(targetTile);
       case UnitType.Shell:
       case UnitType.SAMMissile:
         return targetTile;
+      case UnitType.ArtilleryStrike:
+        return this.artilleryStrikeSpawn(targetTile);
+      case UnitType.CoastalBattery:
+        return this.coastalBatterySpawn(targetTile, validTiles);
       case UnitType.TransportShip:
         return canBuildTransportShip(this.mg, this, targetTile);
       case UnitType.TradeShip:
@@ -1664,13 +1686,16 @@ export class PlayerImpl implements Player {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.LandArtillery:
         return this.landBasedStructureSpawn(targetTile, validTiles);
       default:
         assertNever(unitType);
     }
   }
 
-  nukeSpawn(tile: TileRef, nukeType: UnitType): TileRef | false {
+  // Whether a bomb or strike may be aimed at the tile. `teammateRadius` is the
+  // blast that must miss teammates' structures, or null to allow hitting them.
+  private canBlast(tile: TileRef, teammateRadius: number | null): boolean {
     const mg = this.mg;
     if (mg.isSpawnImmunityActive()) {
       return false;
@@ -1695,19 +1720,31 @@ export class PlayerImpl implements Player {
     // Disabled after game-over so players can nuke teammates in the aftergame.
     if (
       config.gameConfig().gameMode === GameMode.Team &&
-      nukeType !== UnitType.MIRV &&
+      teammateRadius !== null &&
       !gameOver
     ) {
-      const magnitude = config.nukeMagnitudes(nukeType);
       const wouldHitTeammate = mg.anyUnitNearby(
         tile,
-        magnitude.outer,
+        teammateRadius,
         Structures.types,
         (unit) => unit.owner().isPlayer() && this.isOnSameTeam(unit.owner()),
       );
       if (wouldHitTeammate) {
         return false;
       }
+    }
+
+    return true;
+  }
+
+  nukeSpawn(tile: TileRef, nukeType: UnitType): TileRef | false {
+    const mg = this.mg;
+    const config = mg.config();
+    // A MIRV's warheads avoid teammates by themselves.
+    const teammateRadius =
+      nukeType === UnitType.MIRV ? null : config.nukeMagnitudes(nukeType).outer;
+    if (!this.canBlast(tile, teammateRadius)) {
+      return false;
     }
 
     // Silos with a loaded tube, not under construction. Atom and hydrogen
@@ -1738,6 +1775,33 @@ export class PlayerImpl implements Player {
     return picked?.silo.tile() ?? false;
   }
 
+  /** The nearest loaded Land Artillery that reaches the tile. */
+  private artilleryStrikeSpawn(tile: TileRef): TileRef | false {
+    const mg = this.mg;
+    const config = mg.config();
+    if (!this.canBlast(tile, config.artilleryStrikeRadius())) {
+      return false;
+    }
+    let spawn: TileRef | false = false;
+    let best = Infinity;
+    for (const gun of this.units(UnitType.LandArtillery)) {
+      if (
+        !gun.isActive() ||
+        gun.isUnderConstruction() ||
+        gun.missileTimerQueue().length > 0
+      ) {
+        continue;
+      }
+      const distance = mg.euclideanDistSquared(gun.tile(), tile);
+      const range = config.landArtilleryRange(gun.level());
+      if (distance <= range * range && distance < best) {
+        best = distance;
+        spawn = gun.tile();
+      }
+    }
+    return spawn;
+  }
+
   portSpawn(tile: TileRef, validTiles: TileRef[] | null): TileRef | false {
     const tiles = validTiles ?? this.validStructureSpawnTiles(tile);
     for (const t of tiles) {
@@ -1746,6 +1810,24 @@ export class PlayerImpl implements Player {
       }
     }
     return false;
+  }
+
+  coastalBatterySpawn(
+    tile: TileRef,
+    validTiles: TileRef[] | null,
+  ): TileRef | false {
+    const tiles = validTiles ?? this.validStructureSpawnTiles(tile);
+    if (tiles.length === 0) {
+      return false;
+    }
+    // Candidates lie within the placement radius of the clicked tile.
+    const nearWater = nearWaterTest(
+      this.mg.map(),
+      tile,
+      STRUCTURE_SEARCH_RADIUS,
+      this.mg.config().coastalBatteryWaterRange(),
+    );
+    return tiles.find(nearWater) ?? false;
   }
 
   warshipSpawn(tile: TileRef): TileRef | false {
@@ -1786,7 +1868,7 @@ export class PlayerImpl implements Player {
     if (this.mg.owner(tile) !== this) {
       return [];
     }
-    const searchRadius = 15;
+    const searchRadius = STRUCTURE_SEARCH_RADIUS;
     const searchRadiusSquared = searchRadius ** 2;
 
     const nearbyUnits = this.mg.nearbyUnits(

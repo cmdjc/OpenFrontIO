@@ -84,6 +84,11 @@ const OVERTIME_DEFAULTS = {
   dropPercentPerMinute: 2,
 };
 
+/** The level Land Artillery and Coastal Batteries stop at. */
+export const LAND_DEFENCE_MAX_LEVEL = 5;
+/** How close to water a Coastal Battery must be built. */
+export const COASTAL_BATTERY_WATER_RANGE = 20;
+
 export class Config {
   private unitInfoCache = new Map<UnitType, UnitInfo>();
   constructor(
@@ -172,11 +177,36 @@ export class Config {
     return 90;
   }
 
+  /** How far from its Land Artillery a strike may be aimed. */
+  landArtilleryRange(level: number): number {
+    return 150 + 25 * (level - 1);
+  }
+
+  /** Ticks a Land Artillery needs after a shot, at every level. */
+  landArtilleryReload(): number {
+    return 200;
+  }
+
+  artilleryStrikeRadius(): number {
+    return 18;
+  }
+
   defensePostRange(): number {
     return 30;
   }
 
+  coastalBatteryRange(): number {
+    return 130;
+  }
+
   isUnitDisabled(unitType: UnitType): boolean {
+    // A strike is a Land Artillery's shot, so it goes with its gun.
+    if (
+      unitType === UnitType.ArtilleryStrike &&
+      this.isUnitDisabled(UnitType.LandArtillery)
+    ) {
+      return true;
+    }
     return this._gameConfig.disabledUnits?.includes(unitType) ?? false;
   }
   instantBuild(): boolean {
@@ -214,6 +244,13 @@ export class Config {
       case UnitType.Warship:
         info = { maxHealth: 1000 };
         break;
+      case UnitType.Destroyer:
+      case UnitType.Artillery:
+        info = { maxHealth: 600 };
+        break;
+      case UnitType.Battleship:
+        info = { maxHealth: 2500 };
+        break;
       case UnitType.Shell:
         info = { damage: 250 };
         break;
@@ -240,6 +277,20 @@ export class Config {
           upgradable: true,
         };
         break;
+      case UnitType.LandArtillery:
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 10 * 10,
+          upgradable: true,
+          maxLevel: LAND_DEFENCE_MAX_LEVEL,
+        };
+        break;
+      case UnitType.CoastalBattery:
+        info = {
+          constructionDuration: this.instantBuild() ? 0 : 5 * 10,
+          upgradable: true,
+          maxLevel: LAND_DEFENCE_MAX_LEVEL,
+        };
+        break;
       case UnitType.City:
       case UnitType.Factory:
         info = {
@@ -251,6 +302,7 @@ export class Config {
       case UnitType.SAMMissile:
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:
+      case UnitType.ArtilleryStrike:
       case UnitType.MIRV:
       case UnitType.MIRVWarhead:
       case UnitType.TradeShip:

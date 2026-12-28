@@ -52,17 +52,27 @@ import { UIState } from "../UIState";
 import { UserSettings } from "../UserSettings";
 import { GameView } from "../view";
 
-/** True for nuke types (AtomBomb, HydrogenBomb): ghost is preserved after placement so user can place multiple or keep selection (Enter/key confirm). */
+/** True for nukes and strikes (not MIRV): ghost is preserved after placement so user can place multiple or keep selection (Enter/key confirm). */
 export function shouldPreserveGhostAfterBuild(unitType: UnitType): boolean {
-  return unitType === UnitType.AtomBomb || unitType === UnitType.HydrogenBomb;
-}
-
-function requiresMissileSilo(unitType: UnitType | null | undefined): boolean {
   return (
     unitType === UnitType.AtomBomb ||
     unitType === UnitType.HydrogenBomb ||
-    unitType === UnitType.MIRV
+    unitType === UnitType.ArtilleryStrike
   );
+}
+
+/** The building an attack is fired from, without which its ghost is dropped. */
+function launcherFor(unitType: UnitType | undefined): UnitType | null {
+  switch (unitType) {
+    case UnitType.AtomBomb:
+    case UnitType.HydrogenBomb:
+    case UnitType.MIRV:
+      return UnitType.MissileSilo;
+    case UnitType.ArtilleryStrike:
+      return UnitType.LandArtillery;
+    default:
+      return null;
+  }
 }
 
 // tSamIntercept value used to flag an untargetable (impassable) destination:
@@ -183,7 +193,8 @@ function isGhostDataEqual(
     prev.ownerID !== next.ownerID ||
     prev.upgradeTargetTile !== next.upgradeTargetTile ||
     prev.rangeRadius !== next.rangeRadius ||
-    prev.rangeWarning !== next.rangeWarning
+    prev.rangeWarning !== next.rangeWarning ||
+    !samArraysEqual(prev.launcherRanges ?? [], next.launcherRanges ?? [])
   ) {
     return false;
   }
@@ -307,10 +318,11 @@ export class BuildPreviewController implements Controller {
   // shows nothing valid until its own tile is checked.
   private touchPreviewDragged = false;
   private touchPlacementMode = false;
-  // At the last sync: whether the player was alive, and whether it held a
-  // nuke ghost with a silo to fire it. Losing either drops the ghost.
+  // At the last sync: whether the player was alive, and which launcher
+  // buildings they had. Losing the one the ghost fires from, or dying, drops
+  // the ghost.
   private wasAlive = false;
-  private hadSilo = false;
+  private readonly hadLaunchers = new Set<UnitType>();
 
   // Buildable validation runs on the snapped tile under the cursor, but the
   // rendered icon follows the cursor at sub-tile precision so motion is
@@ -433,12 +445,35 @@ export class BuildPreviewController implements Controller {
 
   private isNukeWithRangeWarning(
     unitType: string | null | undefined,
-  ): unitType is UnitType.AtomBomb | UnitType.HydrogenBomb | UnitType.MIRV {
+  ): unitType is
+    | UnitType.AtomBomb
+    | UnitType.HydrogenBomb
+    | UnitType.MIRV
+    | UnitType.ArtilleryStrike {
     return (
       unitType === UnitType.AtomBomb ||
       unitType === UnitType.HydrogenBomb ||
-      unitType === UnitType.MIRV
+      unitType === UnitType.MIRV ||
+      unitType === UnitType.ArtilleryStrike
     );
+  }
+
+  // What an aimed shot covers, for the alliances it would break. A strike's
+  // blast is its own, its threshold the atom bomb's, as in the engine
+  // (ArtilleryStrikeExecution).
+  private blast(unitType: UnitType) {
+    const config = this.game.config();
+    if (unitType === UnitType.ArtilleryStrike) {
+      const radius = config.artilleryStrikeRadius();
+      return {
+        magnitude: { inner: radius, outer: radius },
+        threshold: config.nukeAllianceBreakThreshold(UnitType.AtomBomb),
+      };
+    }
+    return {
+      magnitude: config.nukeMagnitudes(unitType),
+      threshold: config.nukeAllianceBreakThreshold(unitType),
+    };
   }
 
   private isLoyalAllyTile(tileRef: TileRef | undefined): boolean {
@@ -725,7 +760,8 @@ export class BuildPreviewController implements Controller {
    * @returns true when synchronization clears a ghost selection.
    */
   private syncGhostState(): boolean {
-    // Dying, or losing the last silo while aiming a nuke, drops the ghost
+    // Dying, or losing the last silo while aiming a nuke (or the last Land
+    // Artillery while aiming a strike), drops the ghost
     // held at that moment. It would stay forever otherwise: on touch every
     // map tap is routed to it and a nuke never cancels on an invalid tap, so
     // the radial menu is unreachable. A ghost picked afterwards by hotkey (a
@@ -737,11 +773,15 @@ export class BuildPreviewController implements Controller {
     this.wasAlive = alive;
     const target = this.uiState.ghostStructure;
     const ghostType = target ?? this.ghostUnit?.buildableUnit.type;
-    const needsSilo = requiresMissileSilo(ghostType);
-    const hasSilo = (myPlayer?.units(UnitType.MissileSilo).length ?? 0) > 0;
-    const lostSilo = needsSilo && this.hadSilo && !hasSilo;
-    this.hadSilo = hasSilo;
-    if (died || lostSilo) {
+    const launcher = launcherFor(ghostType);
+    let lostLauncher = false;
+    for (const type of [UnitType.MissileSilo, UnitType.LandArtillery]) {
+      const has = (myPlayer?.units(type).length ?? 0) > 0;
+      lostLauncher ||= type === launcher && this.hadLaunchers.has(type) && !has;
+      if (has) this.hadLaunchers.add(type);
+      else this.hadLaunchers.delete(type);
+    }
+    if (died || lostLauncher) {
       this.removeGhostStructure();
       return true;
     }
@@ -774,7 +814,7 @@ export class BuildPreviewController implements Controller {
     if (nukeType === UnitType.MIRV) {
       return this.isLoyalAllyTile(tileRef) ? "traitor" : "none";
     }
-    if (nukeType !== UnitType.AtomBomb && nukeType !== UnitType.HydrogenBomb) {
+    if (!this.isNukeWithRangeWarning(nukeType)) {
       return "none";
     }
     // Nuking any ally breaks the alliance, but only betraying a connected,
@@ -788,15 +828,12 @@ export class BuildPreviewController implements Controller {
         this.traitorMarkAllySmallIds.add(ally.smallID());
       }
     }
-    const magnitude = this.game.config().nukeMagnitudes(nukeType);
-    const threshold = this.game.config().nukeAllianceBreakThreshold(nukeType);
     return classifyNukeAllianceWarning({
       game: this.game,
       targetTile: tileRef,
-      magnitude,
       traitorAllySmallIds: this.traitorMarkAllySmallIds,
       noMarkAllySmallIds: this.noMarkAllySmallIds,
-      threshold,
+      ...this.blast(nukeType),
     });
   }
 
@@ -1007,7 +1044,7 @@ export class BuildPreviewController implements Controller {
   }
 
   /**
-   * For AtomBomb / HydrogenBomb ghosts, push the Bezier trajectory preview
+   * For AtomBomb / HydrogenBomb / ArtilleryStrike ghosts, push the Bezier trajectory preview
    * (closest player-owned silo → target, accounting for non-allied SAMs).
    * Cleared whenever the ghost isn't a nuke, has no target, or the player
    * has no silos. Unlike the ghost icon, the trajectory also renders when
@@ -1016,7 +1053,11 @@ export class BuildPreviewController implements Controller {
   private canShowNukeTrajectory(tileRef: TileRef | undefined): boolean {
     if (!this.ghostUnit || tileRef === undefined) return false;
     const type = this.ghostUnit.buildableUnit.type;
-    return type === UnitType.AtomBomb || type === UnitType.HydrogenBomb;
+    return (
+      type === UnitType.AtomBomb ||
+      type === UnitType.HydrogenBomb ||
+      type === UnitType.ArtilleryStrike
+    );
   }
 
   private buildTrajectoryStatic(
@@ -1048,6 +1089,26 @@ export class BuildPreviewController implements Controller {
     };
   }
 
+  // From the gun that would fire, with the upward arc the engine flies
+  // (ArtilleryStrikeExecution). SAMs don't stop it.
+  private showStrikeArc(tileRef: TileRef): void {
+    const gunTile = this.ghostUnit!.buildableUnit.canBuild;
+    if (gunTile === false) {
+      this.clearNukeTrajectory();
+      return;
+    }
+    const next: NukeTrajectoryStatic = {
+      srcX: this.game.x(gunTile),
+      srcY: this.game.y(gunTile),
+      targetTile: tileRef,
+      directionUp: true,
+      sams: [],
+    };
+    if (!isTrajectoryEqual(this.nukeTrajectoryStatic, next)) {
+      this.nukeTrajectoryStatic = next;
+    }
+  }
+
   private updateNukeTrajectoryPreview(
     tileRef: TileRef | undefined,
     rangeWarning: RangeWarning,
@@ -1055,6 +1116,10 @@ export class BuildPreviewController implements Controller {
     const myPlayer = this.game.myPlayer();
     if (!this.canShowNukeTrajectory(tileRef) || !myPlayer) {
       this.clearNukeTrajectory();
+      return;
+    }
+    if (this.ghostUnit!.buildableUnit.type === UnitType.ArtilleryStrike) {
+      this.showStrikeArc(tileRef!);
       return;
     }
     const bestSilo = findBestSilo(
@@ -1103,8 +1168,7 @@ export class BuildPreviewController implements Controller {
     return listNukeBreakAlliance({
       game: this.game,
       targetTile,
-      magnitude: this.game.config().nukeMagnitudes(unitType),
-      threshold: this.game.config().nukeAllianceBreakThreshold(unitType),
+      ...this.blast(unitType),
     });
   }
 
@@ -1120,6 +1184,14 @@ export class BuildPreviewController implements Controller {
         const level = this.resolveGhostRangeLevel(u) ?? 1;
         return this.game.config().samRange(level);
       }
+      case UnitType.LandArtillery: {
+        const level = this.resolveGhostRangeLevel(u) ?? 1;
+        return this.game.config().landArtilleryRange(level);
+      }
+      case UnitType.CoastalBattery:
+        return this.game.config().coastalBatteryRange();
+      case UnitType.ArtilleryStrike:
+        return this.game.config().artilleryStrikeRadius();
       case UnitType.AtomBomb:
       case UnitType.HydrogenBomb:
         return this.game.config().nukeMagnitudes(u.type).outer;
@@ -1130,6 +1202,27 @@ export class BuildPreviewController implements Controller {
       default:
         return 0;
     }
+  }
+
+  // The reach of each Land Artillery that could fire a strike now.
+  private resolveLauncherRanges(
+    u: BuildableUnit,
+    myPlayer: ReturnType<GameView["myPlayer"]>,
+  ): GhostPreviewData["launcherRanges"] {
+    if (u.type !== UnitType.ArtilleryStrike || !myPlayer) return undefined;
+    return myPlayer
+      .units(UnitType.LandArtillery)
+      .filter(
+        (gun) =>
+          gun.isActive() &&
+          !gun.isUnderConstruction() &&
+          gun.missileTimerQueue().length === 0,
+      )
+      .map((gun) => ({
+        x: this.game.x(gun.tile()),
+        y: this.game.y(gun.tile()),
+        r: this.game.config().landArtilleryRange(gun.level()),
+      }));
   }
 
   // With snapping on, a new structure's preview sits on the tile it will
@@ -1156,7 +1249,11 @@ export class BuildPreviewController implements Controller {
     const isNuke = u.type === UnitType.AtomBomb;
     const multiplier =
       u.canUpgrade !== false || isNuke
-        ? (this.uiState.upgradeMultiplier ?? 1)
+        ? // upgradeCosts stops at the unit's highest level.
+          Math.min(
+            this.uiState.upgradeMultiplier ?? 1,
+            u.upgradeCosts?.length ?? Infinity,
+          )
         : 1;
     const cost = bulkCost(u, multiplier);
     // Spectators and dead players only preview: nothing is affordable.
@@ -1238,6 +1335,7 @@ export class BuildPreviewController implements Controller {
       upgradeTargetTile,
       rangeRadius,
       rangeWarning,
+      launcherRanges: this.resolveLauncherRanges(u, myPlayer),
     };
 
     if (
@@ -1569,12 +1667,7 @@ export class BuildPreviewController implements Controller {
     allowBetrayal?: boolean,
   ): boolean {
     const duration = this.userSettings.nukeAllianceSafetyDuration();
-    if (
-      duration <= 0 ||
-      (unitType !== UnitType.AtomBomb &&
-        unitType !== UnitType.HydrogenBomb &&
-        unitType !== UnitType.MIRV)
-    ) {
+    if (duration <= 0 || !this.isNukeWithRangeWarning(unitType)) {
       return false;
     }
 
@@ -1602,8 +1695,7 @@ export class BuildPreviewController implements Controller {
         : listNukeBreakAlliance({
             game: this.game,
             targetTile: tile,
-            magnitude: this.game.config().nukeMagnitudes(unitType),
-            threshold: this.game.config().nukeAllianceBreakThreshold(unitType),
+            ...this.blast(unitType),
           });
 
     let blocked = false;
@@ -1823,13 +1915,16 @@ export class BuildPreviewController implements Controller {
   private resolveGhostRangeLevel(
     buildableUnit: BuildableUnit,
   ): number | undefined {
-    if (buildableUnit.type !== UnitType.SAMLauncher) return undefined;
+    const { type } = buildableUnit;
+    if (type !== UnitType.SAMLauncher && type !== UnitType.LandArtillery) {
+      return undefined;
+    }
     if (buildableUnit.canUpgrade !== false) {
       const existing = this.game.unit(buildableUnit.canUpgrade);
       if (existing) {
         return existing.level() + 1;
       } else {
-        console.warn("Failed to find existing SAMLauncher for upgrade");
+        console.warn(`Failed to find existing ${type} for upgrade`);
       }
     }
     return 1;

@@ -9,11 +9,13 @@ import { LitElement, html, nothing, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { translateText } from "../../../Utils";
 
+// Ship classes get their own section, not the buildings table.
+const SHIP_UNITS = ["wshp", "dstr", "bshp", "arty"] as const;
+
 // Display order for the buildings table. Declared as a Record rather than a
 // bare array so `satisfies` fails compilation when a structure is added to
 // `otherUnits` without being placed here — a standalone type-level assertion
-// would trip no-unused-vars. "wshp" is the one deliberate omission: warships
-// are not buildings and have their own section below.
+// would trip no-unused-vars.
 const BUILDING_ORDER = {
   city: 1,
   port: 2,
@@ -21,8 +23,10 @@ const BUILDING_ORDER = {
   defp: 4,
   silo: 5,
   saml: 6,
+  lart: 7,
+  cbat: 8,
 } as const satisfies Record<
-  Exclude<(typeof otherUnits)[number], "wshp">,
+  Exclude<(typeof otherUnits)[number], (typeof SHIP_UNITS)[number]>,
   number
 >;
 
@@ -42,7 +46,12 @@ const UNIT_LABEL_KEYS = {
   port: "unit_type.port",
   saml: "unit_type.sam_launcher",
   silo: "unit_type.missile_silo",
+  lart: "unit_type.land_artillery",
+  cbat: "unit_type.coastal_battery",
   wshp: "unit_type.warship",
+  dstr: "unit_type.destroyer",
+  bshp: "unit_type.battleship",
+  arty: "unit_type.artillery",
   abomb: "unit_type.atom_bomb",
   hbomb: "unit_type.hydrogen_bomb",
   mirv: "unit_type.mirv",
@@ -66,7 +75,7 @@ type StatsRow = {
  * One section: a heading, column headers, and rows.
  *
  * The leading label column exists only when a section has rows worth naming —
- * six buildings, two ship types. A single-row section is named by its heading
+ * six buildings, four ship classes. A single-row section is named by its heading
  * instead, rather than padding the row with a filler "Count" cell.
  *
  * That name column is left-aligned; every value column is centred.
@@ -174,9 +183,15 @@ export class PlayerStatsTable extends LitElement {
           })),
           "player_stats_table.building",
         )}
-        ${statsSection("player_stats_table.warship_stats", UNIT_COLUMNS, [
-          { values: slots(stats?.units?.wshp, 4) },
-        ])}
+        ${statsSection(
+          "player_stats_table.warship_stats",
+          UNIT_COLUMNS,
+          SHIP_UNITS.map((key) => ({
+            label: UNIT_LABEL_KEYS[key],
+            values: slots(stats?.units?.[key], 4),
+          })),
+          "player_stats_table.ship_type",
+        )}
         ${statsSection(
           "player_stats_table.ship_arrivals",
           [

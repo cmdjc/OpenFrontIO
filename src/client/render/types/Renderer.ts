@@ -256,6 +256,8 @@ export interface GhostPreviewData {
   ghostRailPaths: TileRef[][]; // TileRef paths for City/Port/Factory previews
   overlappingRailroads: TileRef[]; // TileRefs containing rails in snap zone
   ownerID: number; // Player's smallID (for color)
+  /** Other circles to draw: the reach of each loaded gun aiming a strike. */
+  launcherRanges?: readonly { x: number; y: number; r: number }[];
   /** Tile position of existing structure being upgraded (null if fresh build). */
   upgradeTargetTile: number | null;
   /** Range radius in tiles for the placement circle (0 = no circle). */

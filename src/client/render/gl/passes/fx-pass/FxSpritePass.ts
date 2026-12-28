@@ -11,9 +11,10 @@ import type { Config } from "@openfront/engine-lib/configuration/Config";
 import type { ConquestFx, DeadUnitFx, RendererConfig } from "../../../types";
 import {
   STRUCTURE_TYPES,
+  SHIP_TYPES,
+  UT_ARTILLERY_STRIKE,
   UT_SHELL,
   UT_TRAIN,
-  UT_WARSHIP,
 } from "../../../types";
 import { DynamicInstanceBuffer } from "../../DynamicBuffer";
 import type { RenderSettings } from "../../RenderSettings";
@@ -38,6 +39,11 @@ import { assetUrl } from "@openfront/shared/AssetUrls";
 
 import spriteFragSrc from "../../shaders/fx/sprite.frag.glsl?raw";
 import spriteVertSrc from "../../shaders/fx/sprite.vert.glsl?raw";
+
+/** The blast radius of a Land Artillery shot, in tiles. */
+const STRIKE_RADIUS = 18;
+/** Bursts in the ring around a shot's impact. */
+const STRIKE_BURSTS = 8;
 
 /** Deterministic float in [0,1) from an integer seed (mulberry32). */
 function seededRandom(seed: number): number {
@@ -269,7 +275,12 @@ export class FxSpritePass {
       return;
     }
 
-    if (typeName === UT_WARSHIP) {
+    if (typeName === UT_ARTILLERY_STRIKE) {
+      if (unit.reachedTarget) this.spawnStrikeSprites(x, y, now);
+      return;
+    }
+
+    if (SHIP_TYPES.has(typeName)) {
       this.pushFx(x, y, FX_UNIT_EXPLOSION, now);
       this.pushFx(x, y, FX_SINKING_SHIP, now);
       return;
@@ -312,6 +323,21 @@ export class FxSpritePass {
         const dy = Math.floor(Math.sin(angle) * dist);
         this.pushDebris(x + dx, y + dy, type, now);
       }
+    }
+  }
+
+  /** A burst at the impact and a ring of small ones out to the blast edge. */
+  private spawnStrikeSprites(x: number, y: number, now: number): void {
+    this.pushFx(x, y, FX_UNIT_EXPLOSION, now);
+    for (let i = 0; i < STRIKE_BURSTS; i++) {
+      const angle = (i / STRIKE_BURSTS) * Math.PI * 2;
+      const dist = STRIKE_RADIUS * (i % 2 === 0 ? 0.85 : 0.5);
+      this.pushFx(
+        x + Math.round(Math.cos(angle) * dist),
+        y + Math.round(Math.sin(angle) * dist),
+        FX_MINI_EXPLOSION,
+        now,
+      );
     }
   }
 

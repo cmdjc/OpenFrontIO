@@ -1602,6 +1602,66 @@ export class UserSettingModal extends BaseModal {
       ></setting-keybind>
 
       <setting-keybind
+        action="buildDestroyer"
+        label=${translateText("user_setting.build_destroyer")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildDestroyer}
+        .value=${this.getKeyValue("buildDestroyer")}
+        .display=${this.getKeyChar("buildDestroyer")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildBattleship"
+        label=${translateText("user_setting.build_battleship")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildBattleship}
+        .value=${this.getKeyValue("buildBattleship")}
+        .display=${this.getKeyChar("buildBattleship")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildArtillery"
+        label=${translateText("user_setting.build_artillery")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildArtillery}
+        .value=${this.getKeyValue("buildArtillery")}
+        .display=${this.getKeyChar("buildArtillery")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildLandArtillery"
+        label=${translateText("user_setting.build_land_artillery")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildLandArtillery}
+        .value=${this.getKeyValue("buildLandArtillery")}
+        .display=${this.getKeyChar("buildLandArtillery")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildCoastalBattery"
+        label=${translateText("user_setting.build_coastal_battery")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildCoastalBattery}
+        .value=${this.getKeyValue("buildCoastalBattery")}
+        .display=${this.getKeyChar("buildCoastalBattery")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
+        action="buildArtilleryStrike"
+        label=${translateText("user_setting.build_artillery_strike")}
+        description=${translateText("user_setting.build_hotkey_desc")}
+        defaultKey=${this.defaultKeybinds.buildArtilleryStrike}
+        .value=${this.getKeyValue("buildArtilleryStrike")}
+        .display=${this.getKeyChar("buildArtilleryStrike")}
+        @change=${this.handleKeybindChange}
+      ></setting-keybind>
+
+      <setting-keybind
         action="buildAtomBomb"
         label=${translateText("user_setting.build_atom_bomb")}
         description=${translateText("user_setting.build_hotkey_desc")}

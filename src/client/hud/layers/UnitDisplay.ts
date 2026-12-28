@@ -4,6 +4,7 @@ import {
   Gold,
   PlayerBuildableUnitType,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import { renderNumber } from "@openfront/engine-lib/Format";
 import { EventBus } from "@openfront/shared/EventBus";
@@ -43,6 +44,7 @@ interface BuildNeeds {
   gold: Gold;
   hasSilo: boolean;
   hasPort: boolean;
+  hasGun: boolean;
 }
 
 // Look. Sizes, colours, radii and spacing of each part live here, so a
@@ -162,7 +164,12 @@ export class UnitDisplay extends LitElement implements Controller {
   public inputHandler: InputHandler;
   private playerBuildables: BuildableUnit[] | null = null;
   // What this render builds from, read once in willUpdate().
-  private needs: BuildNeeds = { gold: 0n, hasSilo: false, hasPort: false };
+  private needs: BuildNeeds = {
+    gold: 0n,
+    hasSilo: false,
+    hasPort: false,
+    hasGun: false,
+  };
   // drawnState() as of the bar's last render, whatever asked for it.
   private lastDrawnState: string | null = null;
   // A measure of the hidden actions waits for the next frame.
@@ -171,6 +178,11 @@ export class UnitDisplay extends LitElement implements Controller {
   private keyboardLayout = new KeyboardLayoutController(this);
   private _cities = 0;
   private _warships = 0;
+  private _destroyers = 0;
+  private _battleships = 0;
+  private _artillery = 0;
+  private _landArtillery = 0;
+  private _coastalBattery = 0;
   private _factories = 0;
   private _missileSilo = 0;
   private _port = 0;
@@ -698,6 +710,7 @@ export class UnitDisplay extends LitElement implements Controller {
       gold: player?.gold() ?? 0n,
       hasSilo: (player?.units(UnitType.MissileSilo).length ?? 0) > 0,
       hasPort: (player?.units(UnitType.Port).length ?? 0) > 0,
+      hasGun: (player?.units(UnitType.LandArtillery).length ?? 0) > 0,
     };
   }
 
@@ -711,7 +724,13 @@ export class UnitDisplay extends LitElement implements Controller {
         if (!needs.hasSilo) return "locked";
         break;
       case UnitType.Warship:
+      case UnitType.Destroyer:
+      case UnitType.Battleship:
+      case UnitType.Artillery:
         if (!needs.hasPort) return "locked";
+        break;
+      case UnitType.ArtilleryStrike:
+        if (!needs.hasGun) return "locked";
         break;
     }
     return this.cost(item) <= needs.gold ? "ready" : "poor";
@@ -727,10 +746,13 @@ export class UnitDisplay extends LitElement implements Controller {
     state: Exclude<BuildState, "ready">,
   ): string {
     if (state === "poor") return translateText("build_menu.not_enough_money");
+    let launcher = "unit_type.missile_silo";
+    if (Warships.has(item)) launcher = "unit_type.port";
+    if (item === UnitType.ArtilleryStrike) {
+      launcher = "unit_type.land_artillery";
+    }
     return translateText("build_menu.requires", {
-      unit: translateText(
-        item === UnitType.Warship ? "unit_type.port" : "unit_type.missile_silo",
-      ),
+      unit: translateText(launcher),
     });
   }
 
@@ -757,6 +779,11 @@ export class UnitDisplay extends LitElement implements Controller {
     this._samLauncher = player.totalUnitLevels(UnitType.SAMLauncher);
     this._factories = player.totalUnitLevels(UnitType.Factory);
     this._warships = player.totalUnitLevels(UnitType.Warship);
+    this._destroyers = player.totalUnitLevels(UnitType.Destroyer);
+    this._battleships = player.totalUnitLevels(UnitType.Battleship);
+    this._artillery = player.totalUnitLevels(UnitType.Artillery);
+    this._landArtillery = player.totalUnitLevels(UnitType.LandArtillery);
+    this._coastalBattery = player.totalUnitLevels(UnitType.CoastalBattery);
     // Most ticks change nothing the bar shows: it draws again only when
     // something did since it last drew, or while a tooltip (with its live
     // cost) is open.
@@ -781,6 +808,7 @@ export class UnitDisplay extends LitElement implements Controller {
       this.game.inSpawnPhase(),
       player.isAlive(),
       needs.hasSilo,
+      needs.hasGun,
       this.uiState?.ghostStructure,
       this._cities,
       this._factories,
@@ -789,6 +817,11 @@ export class UnitDisplay extends LitElement implements Controller {
       this._missileSilo,
       this._samLauncher,
       this._warships,
+      this._destroyers,
+      this._battleships,
+      this._artillery,
+      this._landArtillery,
+      this._coastalBattery,
       ...BuildMenus.types.map((type) => this.buildState(type, needs)),
     ].join();
   }
@@ -891,6 +924,30 @@ export class UnitDisplay extends LitElement implements Controller {
               needs,
             )}
             ${this.renderUnitItem(
+              "destroyer",
+              this._destroyers,
+              UnitType.Destroyer,
+              "destroyer",
+              this.getHotkey("buildDestroyer", ""),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "battleship",
+              this._battleships,
+              UnitType.Battleship,
+              "battleship",
+              this.getHotkey("buildBattleship", ""),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "artillery",
+              this._artillery,
+              UnitType.Artillery,
+              "artillery",
+              this.getHotkey("buildArtillery", ""),
+              needs,
+            )}
+            ${this.renderUnitItem(
               "atom-bomb",
               null,
               UnitType.AtomBomb,
@@ -912,6 +969,30 @@ export class UnitDisplay extends LitElement implements Controller {
               UnitType.MIRV,
               "mirv",
               this.getHotkey("buildMIRV", "Digit0"),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "land-artillery",
+              this._landArtillery,
+              UnitType.LandArtillery,
+              "land_artillery",
+              this.getHotkey("buildLandArtillery", ""),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "coastal-battery",
+              this._coastalBattery,
+              UnitType.CoastalBattery,
+              "coastal_battery",
+              this.getHotkey("buildCoastalBattery", ""),
+              needs,
+            )}
+            ${this.renderUnitItem(
+              "artillery-strike",
+              null,
+              UnitType.ArtilleryStrike,
+              "artillery_strike",
+              this.getHotkey("buildArtilleryStrike", ""),
               needs,
             )}
           </div>
@@ -1158,7 +1239,7 @@ export class UnitDisplay extends LitElement implements Controller {
           ${translateText("build_menu.desc." + tooltip.structureKey)}
         </div>
         ${
-          tooltip.unitType === UnitType.Warship && Platform.hasKeyboard
+          Warships.has(tooltip.unitType) && Platform.hasKeyboard
             ? html`<div
                 class="mt-1 px-2 py-1 text-[10px] text-cyan-300 border-t border-white/10"
               >

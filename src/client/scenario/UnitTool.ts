@@ -6,26 +6,33 @@
  * nation picked in the nations panel (see addWarship).
  */
 
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  UnitType,
+  Warships,
+  type WarshipType,
+} from "@openfront/engine-api/game/GameTypes";
 import type { Edit } from "./DocumentEditor";
 import {
+  hasBatteryWater,
   isShore,
   MAX_WARSHIPS,
   type ScenarioDocument,
   type ScenarioStructure,
+  structureLevelCap,
   WATER,
 } from "./ScenarioDocument";
 
 export type StructureType = ScenarioStructure["type"];
 
 /** The types the tool places. */
-export type UnitPick = StructureType | UnitType.Warship;
+export type UnitPick = StructureType | WarshipType;
 
 /** Why a click places nothing. */
 export type UnitProblem =
   | "disabled"
   | "unowned"
   | "no_shore"
+  | "no_water"
   | "no_nation"
   | "land"
   | "too_many";
@@ -47,15 +54,19 @@ export function unitClick(
   const hit = nearestUnit(doc, tile, reach);
   if (hit !== null) return hit;
   if (doc.config.disabledUnits?.includes(type)) return "disabled";
-  if (type === UnitType.Warship) {
+  if (Warships.has(type)) {
     if (nation === null) return "no_nation";
     if (doc.terrain[tile] !== WATER) return "land";
     if (doc.warships.length >= MAX_WARSHIPS) return "too_many";
-    return { type: "place_warship", warship: { nation, tile } };
+    const shipType = type === UnitType.Warship ? {} : { shipType: type };
+    return { type: "place_warship", warship: { nation, tile, ...shipType } };
   }
   const owner = doc.owners[tile];
   if (owner === 0) return "unowned";
   if (type === UnitType.Port && !isShore(doc, tile)) return "no_shore";
+  if (type === UnitType.CoastalBattery && !hasBatteryWater(doc, tile)) {
+    return "no_water";
+  }
   return {
     type: "place_structure",
     structure: {
@@ -63,7 +74,10 @@ export function unitClick(
       tile,
       nation: doc.nations[owner - 1].id,
       // A defense post has no levels.
-      level: type === UnitType.DefensePost ? 1 : level,
+      level:
+        type === UnitType.DefensePost
+          ? 1
+          : Math.min(level, structureLevelCap(type) ?? level),
     },
   };
 }
@@ -91,7 +105,7 @@ function nearestUnit(
       hit = { type: "remove_structure", tile: s.tile };
   }
   for (const w of doc.warships) {
-    if (near(w.tile, reach(UnitType.Warship))) {
+    if (near(w.tile, reach(w.shipType ?? UnitType.Warship))) {
       hit = { type: "remove_warship", tile: w.tile };
     }
   }

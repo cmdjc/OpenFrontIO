@@ -1,5 +1,10 @@
 import { TileRef } from "@openfront/engine-api/game/GameMap";
-import { UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  Structures,
+  UnitType,
+  Warships,
+  WarshipType,
+} from "@openfront/engine-api/game/GameTypes";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import {
   zFinite,
@@ -32,6 +37,7 @@ import type {
   SnapshotReader,
   SnapshotWriter,
 } from "../snapshot/SnapshotContext";
+import { ArtilleryShellExecution } from "./ArtilleryShellExecution";
 import { ShellExecution } from "./ShellExecution";
 
 export class WarshipExecution implements Execution {
@@ -47,7 +53,10 @@ export class WarshipExecution implements Execution {
   private lastEmittedCombat = false;
 
   constructor(
-    private input: (UnitParams<UnitType.Warship> & OwnerComp) | Unit,
+    private input:
+      // shipType is the class to build; a Warship when omitted.
+      | (UnitParams<UnitType.Warship> & OwnerComp & { shipType?: WarshipType })
+      | Unit,
   ) {}
 
   init(mg: Game, ticks: number): void {
@@ -57,21 +66,15 @@ export class WarshipExecution implements Execution {
     if (isUnit(this.input)) {
       this.warship = this.input;
     } else {
-      const spawn = this.input.owner.canBuild(
-        UnitType.Warship,
-        this.input.patrolTile,
-      );
+      const shipType = this.input.shipType ?? UnitType.Warship;
+      const spawn = this.input.owner.canBuild(shipType, this.input.patrolTile);
       if (spawn === false) {
         console.warn(
           `Failed to spawn warship for ${this.input.owner.name()} at ${this.input.patrolTile}`,
         );
         return;
       }
-      this.warship = this.input.owner.buildUnit(
-        UnitType.Warship,
-        spawn,
-        this.input,
-      );
+      this.warship = this.input.owner.buildUnit(shipType, spawn, this.input);
     }
     this.lastObservedPatrolTile = this.warship.warshipState().patrolTile;
   }
@@ -135,7 +138,8 @@ export class WarshipExecution implements Execution {
     }
 
     // Priority 2: Fight enemy warship if in range
-    if (this.warship.targetUnit()?.type() === UnitType.Warship) {
+    const target = this.warship.targetUnit();
+    if (target !== undefined && Warships.has(target.type())) {
       this.shootTarget();
       this.patrol();
       return;
@@ -147,7 +151,67 @@ export class WarshipExecution implements Execution {
       return;
     }
 
-    this.patrol();
+    if (this.warship.type() === UnitType.Artillery) {
+      this.bombard();
+    }
+
+    const attacker = this.outrangingAttacker();
+    if (attacker === undefined || !this.closeIn(attacker)) {
+      this.patrol();
+    }
+  }
+
+  // The ship that shelled this one lately from beyond its own range, if it can
+  // still be fought.
+  private outrangingAttacker(): Unit | undefined {
+    const returnFireTicks = 50;
+    const { attacksShips, range } = this.stats();
+    const hit = this.warship.lastAttack();
+    if (!attacksShips || hit === undefined || this.recentlyMovedByPlayer()) {
+      return undefined;
+    }
+    const { attacker, tick } = hit;
+    const owner = this.warship.owner();
+    if (
+      this.mg.ticks() - tick >= returnFireTicks ||
+      !attacker.isActive() ||
+      attacker.owner() === owner ||
+      !owner.canAttackPlayer(attacker.owner(), true) ||
+      attacker.warshipState().state === "docked" ||
+      this.mg.euclideanDistSquared(this.warship.tile(), attacker.tile()) <=
+        range * range
+    ) {
+      return undefined;
+    }
+    return attacker;
+  }
+
+  // Sails toward the attacker without leaving the patrol area, holding at its
+  // edge. False if the ship should patrol instead: it is outside the area (on
+  // its way to a new one) or there is no water route.
+  private closeIn(attacker: Unit): boolean {
+    const patrolTile = this.warship.warshipState().patrolTile;
+    const patrolRange = this.mg.config().warshipPatrolRange();
+    if (patrolTile === undefined) return false;
+    const inPatrolArea = (tile: TileRef) =>
+      this.mg.euclideanDistSquared(patrolTile, tile) <=
+      patrolRange * patrolRange;
+    if (!inPatrolArea(this.warship.tile())) return false;
+
+    const { range } = this.stats();
+    for (let i = this.stepsThisTick(); i > 0; i--) {
+      const result = this.pathfinder.next(this.warship.tile(), attacker.tile());
+      if (result.status === PathStatus.NOT_FOUND) return false;
+      if (!inPatrolArea(result.node)) break;
+      this.warship.move(result.node);
+      if (
+        this.mg.euclideanDistSquared(result.node, attacker.tile()) <=
+        range * range
+      ) {
+        break;
+      }
+    }
+    return true;
   }
 
   private healWarship(): void {
@@ -201,11 +265,7 @@ export class WarshipExecution implements Execution {
     if (this.warship.owner().inDoomsdayClock()) {
       return false;
     }
-    const manualMoveRetreatDisabledDuration = 50;
-    if (
-      this.mg.ticks() - this.lastManualMoveTickRetreatDisabled <
-      manualMoveRetreatDisabledDuration
-    ) {
+    if (this.recentlyMovedByPlayer()) {
       return false;
     }
     // Percentage of (veterancy-adjusted) max health, so a tougher veteran ship
@@ -220,6 +280,15 @@ export class WarshipExecution implements Execution {
     }
     const ports = this.warship.owner().units(UnitType.Port);
     return ports.length > 0;
+  }
+
+  // A fresh move order wins over retreating and returning fire for a while.
+  private recentlyMovedByPlayer(): boolean {
+    const manualMoveOverrideTicks = 50;
+    return (
+      this.mg.ticks() - this.lastManualMoveTickRetreatDisabled <
+      manualMoveOverrideTicks
+    );
   }
 
   private findNearestPort(): TileRef | undefined {
@@ -246,15 +315,32 @@ export class WarshipExecution implements Execution {
     return nearest?.tile();
   }
 
+  private stats() {
+    // The class is one of Warships: that is all this execution builds or runs.
+    return this.mg.config().shipStats(this.warship.type() as WarshipType);
+  }
+
+  // Moves this ship makes this tick. An odd stepsPer2Ticks puts the spare
+  // move on even ticks.
+  private stepsThisTick(): number {
+    const { stepsPer2Ticks } = this.stats();
+    return Math.floor((stepsPer2Ticks + 1 - (this.mg.ticks() % 2)) / 2);
+  }
+
+  private shipTargetTypes(): UnitType[] {
+    return this.stats().attacksShips
+      ? [UnitType.TransportShip, ...Warships.types]
+      : [];
+  }
+
   private findRetreatAggroTarget(): Unit | undefined {
-    return this.findBestTarget([UnitType.TransportShip, UnitType.Warship]);
+    return this.findBestTarget(this.shipTargetTypes());
   }
 
   private findTargetUnit(): Unit | undefined {
-    return this.findBestTarget(
-      [UnitType.TransportShip, UnitType.Warship, UnitType.TradeShip],
-      true,
-    );
+    const types = this.shipTargetTypes();
+    if (this.stats().capturesTrade) types.push(UnitType.TradeShip);
+    return this.findBestTarget(types, true);
   }
 
   /**
@@ -272,10 +358,11 @@ export class WarshipExecution implements Execution {
     const mg = this.mg;
     const config = mg.config();
     const owner = this.warship.owner();
+    if (types.length === 0) return undefined;
 
     const ships = mg.nearbyUnits(
       this.warship.tile(),
-      config.warshipTargettingRange(),
+      this.stats().range,
       types,
     );
 
@@ -295,8 +382,7 @@ export class WarshipExecution implements Execution {
         unit.owner() === owner ||
         !owner.canAttackPlayer(unit.owner(), true) ||
         this.alreadySentShell.has(unit) ||
-        (unit.type() === UnitType.Warship &&
-          unit.warshipState().state === "docked")
+        (Warships.has(unit.type()) && unit.warshipState().state === "docked")
       ) {
         continue;
       }
@@ -337,7 +423,7 @@ export class WarshipExecution implements Execution {
       }
 
       const typePriority =
-        type === UnitType.TransportShip ? 0 : type === UnitType.Warship ? 1 : 2;
+        type === UnitType.TransportShip ? 0 : Warships.has(type) ? 1 : 2;
 
       if (
         bestUnit === undefined ||
@@ -449,14 +535,23 @@ export class WarshipExecution implements Execution {
     }
 
     this.warship.setTargetTile(retreatPortTile);
-    const result = this.pathfinder.next(this.warship.tile(), retreatPortTile);
+    for (let i = this.stepsThisTick(); i > 0; i--) {
+      if (!this.retreatStep(retreatPortTile, dockingRadiusSq)) break;
+    }
+
+    return true;
+  }
+
+  // One move toward the port; false once there is nothing left to sail.
+  private retreatStep(portTile: TileRef, dockingRadiusSq: number): boolean {
+    const result = this.pathfinder.next(this.warship.tile(), portTile);
     switch (result.status) {
       case PathStatus.COMPLETE:
         this.warship.move(result.node);
-        if (result.node === retreatPortTile) {
+        if (result.node === portTile) {
           this.warship.setTargetTile(undefined);
         }
-        break;
+        return false;
       case PathStatus.NEXT:
         this.warship.move(result.node);
         break;
@@ -468,11 +563,13 @@ export class WarshipExecution implements Execution {
         if (newPort === undefined) {
           this.cancelRepairRetreat();
         }
-        break;
+        return false;
       }
     }
-
-    return true;
+    return (
+      this.mg.euclideanDistSquared(this.warship.tile(), portTile) >
+      dockingRadiusSq
+    );
   }
 
   private refreshRetreatPortTile(): boolean {
@@ -531,7 +628,7 @@ export class WarshipExecution implements Execution {
     const owner = this.warship.owner();
 
     return this.mg
-      .nearbyUnits(port.tile(), dockingRadius, [UnitType.Warship])
+      .nearbyUnits(port.tile(), dockingRadius, Warships.types)
       .filter(({ unit: ship }) => {
         if (excludeShip && ship === excludeShip) return false;
         if (ship.owner() !== owner) return false;
@@ -650,10 +747,10 @@ export class WarshipExecution implements Execution {
 
   private shootTarget() {
     this.warship.updateWarshipState({ isInCombat: true });
-    const shellAttackRate = this.mg.config().warshipShellAttackRate();
+    const shellAttackRate = this.stats().reloadTicks;
     if (this.mg.ticks() - this.lastShellAttack > shellAttackRate) {
       if (this.warship.targetUnit()?.type() !== UnitType.TransportShip) {
-        // Warships don't need to reload when attacking transport ships.
+        // Ships don't need to reload when attacking transport ships.
         this.lastShellAttack = this.mg.ticks();
       }
       this.mg.addExecution(
@@ -673,9 +770,43 @@ export class WarshipExecution implements Execution {
     }
   }
 
+  // Fires on the nearest enemy building in range, once per reload.
+  private bombard(): void {
+    const { range, reloadTicks } = this.stats();
+    if (this.mg.ticks() - this.lastShellAttack <= reloadTicks) return;
+
+    const owner = this.warship.owner();
+    const buildings = this.mg.nearbyUnits(
+      this.warship.tile(),
+      range,
+      Structures.types,
+      undefined,
+      true,
+    );
+    const nearest = findMinimumBy(
+      buildings,
+      (b) => b.distSquared,
+      ({ unit }) =>
+        unit.owner() !== owner && owner.canAttackPlayer(unit.owner(), true),
+    );
+    if (nearest === null) return;
+
+    this.lastShellAttack = this.mg.ticks();
+    this.warship.updateWarshipState({ isInCombat: true });
+    this.mg.addExecution(
+      new ArtilleryShellExecution(
+        this.warship.tile(),
+        owner,
+        this.warship,
+        nearest.unit,
+      ),
+    );
+  }
+
   private huntDownTradeShip() {
     this.warship.updateWarshipState({ isInCombat: true });
-    for (let i = 0; i < 2; i++) {
+    // Hunting sprints: two ticks' worth of moves every tick.
+    for (let i = this.stats().stepsPer2Ticks; i > 0; i--) {
       const target = this.warship.targetUnit()!;
       const targetTile = target.tile();
       const dist = this.mg.manhattanDist(this.warship.tile(), targetTile);
@@ -732,6 +863,12 @@ export class WarshipExecution implements Execution {
   }
 
   private patrol() {
+    for (let i = this.stepsThisTick(); i > 0; i--) {
+      this.patrolStep();
+    }
+  }
+
+  private patrolStep() {
     if (this.warship.targetTile() === undefined) {
       this.warship.setTargetTile(this.randomTile());
       if (this.warship.targetTile() === undefined) {
@@ -847,6 +984,7 @@ export class WarshipExecution implements Execution {
         : {
             owner: w.player(this.input.owner),
             patrolTile: this.input.patrolTile,
+            shipType: this.input.shipType,
           },
       initialized: this.mg !== undefined,
       random: this.random === undefined ? null : w.random(this.random),
@@ -868,7 +1006,11 @@ export class WarshipExecution implements Execution {
     this.input =
       "unit" in s.input
         ? r.unit(s.input.unit)
-        : { owner: r.player(s.input.owner), patrolTile: s.input.patrolTile };
+        : {
+            owner: r.player(s.input.owner),
+            patrolTile: s.input.patrolTile,
+            shipType: s.input.shipType,
+          };
     if (s.initialized) this.mg = r.game;
     if (s.random !== null) this.random = r.random(s.random);
     if (s.warship !== null) this.warship = r.unit(s.warship);
@@ -889,7 +1031,11 @@ const WarshipExecutionStateSchema = z.object({
   /** An existing warship, or the params to build one in init(). */
   input: z.union([
     z.object({ unit: zRef() }),
-    z.object({ owner: zPlayerRef(), patrolTile: zTile() }),
+    z.object({
+      owner: zPlayerRef(),
+      patrolTile: zTile(),
+      shipType: z.enum(Warships.types).optional(),
+    }),
   ]),
   initialized: z.boolean(),
   random: zRandom().nullable(),
@@ -908,7 +1054,9 @@ type WarshipExecutionState = z.infer<typeof WarshipExecutionStateSchema>;
 
 export const WarshipExecutionSnapshot = execSnapshotType({
   name: "Warship",
-  version: 1,
+  version: 2,
   schema: WarshipExecutionStateSchema,
+  // v2 added input.shipType; absent means a Warship, the only class in v1.
+  migrations: { 1: (d) => d },
   cls: () => WarshipExecution,
 });

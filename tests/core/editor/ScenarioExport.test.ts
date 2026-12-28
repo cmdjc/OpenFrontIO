@@ -17,6 +17,7 @@ import {
   GameMapSize,
   GameMode,
   UnitType,
+  Warships,
 } from "@openfront/engine-api/game/GameTypes";
 import {
   ErrorUpdate,
@@ -379,6 +380,20 @@ describe("starting warships", () => {
     // units, as when a player dies in play.
     expect(game.player("NOLAND01").units()).toEqual([]);
     expect(count(game, WarshipExecution)).toBe(2);
+  });
+
+  test("of every class get their execution on finalize", async () => {
+    const editing = await editor(blankFiles());
+    for (const command of SCENARIO) editing.applyEditorCommand(command);
+    const west = editing.game.player("WESTNAT1");
+    for (const [i, type] of Warships.types.entries()) {
+      const at = tile(2 + i, 2);
+      west.buildUnit(type, at, { patrolTile: at });
+    }
+
+    editing.applyEditorCommand({ type: "finalize" });
+
+    expect(count(editing.game, WarshipExecution)).toBe(Warships.types.length);
   });
 
   test("patrol once the game runs", async () => {

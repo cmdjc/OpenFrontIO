@@ -9,6 +9,8 @@ import {
   TransportShipState,
   UnitType,
   WarshipState,
+  Warships,
+  WarshipType,
 } from "@openfront/engine-api/game/GameTypes";
 import {
   GameUpdateType,
@@ -37,11 +39,19 @@ import { AllUnitParams, EngineUnitInfo, Player, Unit } from "./Game";
 import { GameImpl } from "./GameImpl";
 import { PlayerImpl } from "./PlayerImpl";
 
+const WARSHIP_NAME_KEYS: Record<WarshipType, string> = {
+  [UnitType.Warship]: "unit_type.warship",
+  [UnitType.Destroyer]: "unit_type.destroyer",
+  [UnitType.Battleship]: "unit_type.battleship",
+  [UnitType.Artillery]: "unit_type.artillery",
+};
+
 export class UnitImpl implements Unit {
   private _active = true;
   private _targetTile: TileRef | undefined;
   private _targetPlayer: Player | TerraNullius | undefined;
   private _targetUnit: Unit | undefined;
+  private _lastAttack: { attacker: Unit; tick: Tick } | undefined = undefined;
   private _health: bigint;
   private _lastTile: TileRef;
   private _transportShipState: TransportShipState | undefined = undefined;
@@ -122,12 +132,17 @@ export class UnitImpl implements Unit {
 
     switch (this._type) {
       case UnitType.Warship:
+      case UnitType.Destroyer:
+      case UnitType.Battleship:
+      case UnitType.Artillery:
       case UnitType.Port:
       case UnitType.MissileSilo:
       case UnitType.DefensePost:
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.LandArtillery:
+      case UnitType.CoastalBattery:
         this.mg.stats().unitBuild(_owner, this._type);
     }
   }
@@ -256,14 +271,23 @@ export class UnitImpl implements Unit {
 
   setOwner(newOwner: PlayerImpl): void {
     this.clearPendingDeletion();
+    // A captor doesn't inherit a loaded gun.
+    if (this._type === UnitType.LandArtillery) {
+      this._missileTimerQueue = [this.mg.ticks()];
+    }
     switch (this._type) {
       case UnitType.Warship:
+      case UnitType.Destroyer:
+      case UnitType.Battleship:
+      case UnitType.Artillery:
       case UnitType.Port:
       case UnitType.MissileSilo:
       case UnitType.DefensePost:
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.LandArtillery:
+      case UnitType.CoastalBattery:
         this.mg.stats().unitCapture(newOwner, this._type);
         this.mg.stats().unitLose(this._owner, this._type);
         break;
@@ -360,6 +384,9 @@ export class UnitImpl implements Unit {
     this._owner._units = this._owner._units.filter((b) => b !== this);
     this._owner._myUnitsVersion++;
     this._active = false;
+    // Sunk ships stay referenced by whoever they shelled; dropping their own
+    // reference keeps those from chaining into each other.
+    this._lastAttack = undefined;
     this.mg.addUpdate(this.toUpdate());
     this.mg.removeUnit(this);
 
@@ -396,7 +423,12 @@ export class UnitImpl implements Unit {
         case UnitType.Port:
         case UnitType.SAMLauncher:
         case UnitType.Warship:
+        case UnitType.Destroyer:
+        case UnitType.Battleship:
+        case UnitType.Artillery:
         case UnitType.Factory:
+        case UnitType.LandArtillery:
+        case UnitType.CoastalBattery:
           this.mg.stats().unitDestroy(destroyer, this._type);
           this.mg.stats().unitLose(this.owner(), this._type);
           break;
@@ -407,10 +439,12 @@ export class UnitImpl implements Unit {
   private displayMessageOnDeleted(): void {
     // Only warships and transport ships are worth notifying about; everything
     // else is either visible on the map or too low-stakes to surface.
-    if (
-      this._type !== UnitType.Warship &&
-      this._type !== UnitType.TransportShip
-    ) {
+    let unit: string;
+    if (this._type === UnitType.TransportShip) {
+      unit = "unit_type.boat";
+    } else if (Warships.has(this._type)) {
+      unit = WARSHIP_NAME_KEYS[this._type];
+    } else {
       return;
     }
 
@@ -419,12 +453,7 @@ export class UnitImpl implements Unit {
       MessageType.UNIT_DESTROYED,
       this.owner().id(),
       undefined,
-      {
-        unit:
-          this._type === UnitType.TransportShip
-            ? "unit_type.boat"
-            : "unit_type.warship",
-      },
+      { unit },
       this.id(),
     );
   }
@@ -644,6 +673,15 @@ export class UnitImpl implements Unit {
     return this._targetUnit;
   }
 
+  recordAttacker(attacker: Unit): void {
+    if (!this._active) return;
+    this._lastAttack = { attacker, tick: this.mg.ticks() };
+  }
+
+  lastAttack(): { attacker: Unit; tick: Tick } | undefined {
+    return this._lastAttack;
+  }
+
   setTargetedBySAM(targeted: boolean): void {
     this._nukeState!.targetedBySam = targeted;
   }
@@ -683,7 +721,7 @@ export class UnitImpl implements Unit {
    *  is NOT instantly healed — it heals toward the higher cap normally.
    *  No-op for non-warships or at the cap. */
   private increaseVeterancy(): void {
-    if (this._warshipState === undefined) {
+    if (this._warshipState === undefined || this._type === UnitType.Artillery) {
       return;
     }
     if (
@@ -699,7 +737,7 @@ export class UnitImpl implements Unit {
     if (this._warshipState === undefined) {
       return;
     }
-    if (targetType === UnitType.Warship) {
+    if (Warships.has(targetType)) {
       // Final blow on an enemy warship: instant level, and the partial
       // transport/capture progress toward the next level is wiped.
       this._warshipState.veterancyProgress = 0;
@@ -844,6 +882,12 @@ export class UnitImpl implements Unit {
       targetPlayer:
         this._targetPlayer !== undefined ? w.owner(this._targetPlayer) : null,
       targetUnit: w.unitOrNull(this._targetUnit),
+      lastAttack: this._lastAttack
+        ? {
+            attacker: w.unit(this._lastAttack.attacker),
+            tick: this._lastAttack.tick,
+          }
+        : null,
       health: this._health,
       // Nested states are written field by field, in schema order: the live
       // objects' key order varies with how they were built, a restore's
@@ -912,6 +956,9 @@ export class UnitImpl implements Unit {
     this._targetPlayer =
       s.targetPlayer !== null ? r.owner(s.targetPlayer) : undefined;
     this._targetUnit = r.unitOrNull(s.targetUnit) ?? undefined;
+    this._lastAttack = s.lastAttack
+      ? { attacker: r.unit(s.lastAttack.attacker), tick: s.lastAttack.tick }
+      : undefined;
     this._health = s.health;
     this._transportShipState = s.transportShipState
       ? { ...s.transportShipState }
@@ -949,7 +996,7 @@ export class UnitImpl implements Unit {
 
 export const UnitSnapshot = snapshotType({
   name: "Unit",
-  version: 2,
+  version: 3,
   migrations: {
     // v1 rebuilt a silo's departure schedule from its cooldown queue at each
     // launch; rebuild it once from the saved queue the same way.
@@ -960,6 +1007,8 @@ export const UnitSnapshot = snapshotType({
           ? (d.missileTimerQueue as Tick[]).reduce(nextSiloDeparture, 0)
           : 0,
     }),
+    // v2 did not record who had shelled a ship.
+    2: (d) => ({ ...d, lastAttack: null }),
   },
   schema: z.object({
     id: zInt(),
@@ -971,6 +1020,7 @@ export const UnitSnapshot = snapshotType({
     targetTile: zTile().nullable(),
     targetPlayer: zPlayerRef().nullable(),
     targetUnit: zRef().nullable(),
+    lastAttack: z.object({ attacker: zRef(), tick: zInt() }).nullable(),
     health: z.bigint(),
     transportShipState: z
       .object({ isRetreating: z.boolean(), troops: zFinite() })

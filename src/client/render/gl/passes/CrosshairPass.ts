@@ -1,6 +1,6 @@
 /**
  * CrosshairPass — renders a red crosshair at the cursor position during
- * warship or MIRV placement (ghost preview).
+ * ship or MIRV placement (ghost preview).
  *
  * Screen-space quad with a crosshair SDF in the fragment shader.
  * Darker red when placement is invalid.
@@ -13,10 +13,11 @@
 
 import type { GhostPreviewData } from "../../types";
 import {
+  SHIP_TYPES,
+  UT_ARTILLERY_STRIKE,
   UT_ATOM_BOMB,
   UT_HYDROGEN_BOMB,
   UT_MIRV,
-  UT_WARSHIP,
 } from "../../types";
 import type { RenderSettings } from "../RenderSettings";
 import { createProgram } from "../utils/GlUtils";
@@ -126,11 +127,15 @@ export class CrosshairPass {
 
   updateGhostPreview(data: GhostPreviewData | null): void {
     const type = data?.ghostType;
-    this.showCrosshair = type === UT_WARSHIP || type === UT_MIRV;
+    this.showCrosshair =
+      type !== undefined && (SHIP_TYPES.has(type) || type === UT_MIRV);
     this.showBetrayalBadge =
       data !== null &&
       data.rangeWarning === "traitor" &&
-      (type === UT_MIRV || type === UT_ATOM_BOMB || type === UT_HYDROGEN_BOMB);
+      (type === UT_MIRV ||
+        type === UT_ATOM_BOMB ||
+        type === UT_HYDROGEN_BOMB ||
+        type === UT_ARTILLERY_STRIKE);
     if (data && (this.showCrosshair || this.showBetrayalBadge)) {
       this.centerX = data.tileX;
       this.centerY = data.tileY;

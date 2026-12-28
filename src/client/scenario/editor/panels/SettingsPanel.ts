@@ -19,11 +19,14 @@ import type { ScenarioEditor } from "../../ScenarioEditor";
 import { field, INPUT, note, POPOVER, switchRow } from "../EditorControls";
 
 /** The units the settings can disable, as the lobby's settings list them. */
-const DISABLEABLE_UNITS: [UnitType, string][] = [
+export const DISABLEABLE_UNITS: [UnitType, string][] = [
   [UnitType.City, "unit_type.city"],
   [UnitType.DefensePost, "unit_type.defense_post"],
   [UnitType.Port, "unit_type.port"],
   [UnitType.Warship, "unit_type.warship"],
+  [UnitType.Destroyer, "unit_type.destroyer"],
+  [UnitType.Battleship, "unit_type.battleship"],
+  [UnitType.Artillery, "unit_type.artillery"],
   [UnitType.TransportShip, "unit_type.boat"],
   [UnitType.MissileSilo, "unit_type.missile_silo"],
   [UnitType.SAMLauncher, "unit_type.sam_launcher"],
@@ -31,6 +34,8 @@ const DISABLEABLE_UNITS: [UnitType, string][] = [
   [UnitType.HydrogenBomb, "unit_type.hydrogen_bomb"],
   [UnitType.MIRV, "unit_type.mirv"],
   [UnitType.Factory, "unit_type.factory"],
+  [UnitType.LandArtillery, "unit_type.land_artillery"],
+  [UnitType.CoastalBattery, "unit_type.coastal_battery"],
 ];
 
 /** The game's alliance duration in minutes, when the settings don't set one. */

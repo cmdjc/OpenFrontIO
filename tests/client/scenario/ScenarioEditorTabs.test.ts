@@ -6,7 +6,11 @@
  * setting the state a session would.
  */
 
-import { Structures, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  Structures,
+  UnitType,
+  Warships,
+} from "@openfront/engine-api/game/GameTypes";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock(
@@ -351,7 +355,7 @@ describe("the scenario editor's tabs", () => {
       type: "set_config",
       config: {
         ...doc!.config,
-        disabledUnits: [...Structures.types, UnitType.Warship],
+        disabledUnits: [...Structures.types, ...Warships.types],
       },
     });
     await click(el, button(el, "scenario_editor.tool_units"));
