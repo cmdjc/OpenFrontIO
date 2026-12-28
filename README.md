@@ -6,6 +6,32 @@
   </picture>
 </p>
 
+## This fork: warship classes and land defences
+
+An unofficial fork of [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO) that gives you more to fight with at sea and along the coast. It isn't part of or endorsed by the OpenFront project.
+
+- **Destroyer, Battleship and Artillery ship**, next to the original Warship. The Artillery ship shells buildings from far out.
+- **Land Artillery**: buy a shot and drop it anywhere in range. It arcs over like a nuke, flattens buildings, kills troops and strips land, and SAMs can't stop it.
+- **Coastal Defence Battery**: sits by the water and fires on enemy transports and warships.
+
+Nations don't build the two land defences yet, and the tutorial doesn't cover them. Design notes are in [docs/specs](docs/specs).
+
+![Aiming a Land Artillery strike](docs/screenshots/land-aiming.png)
+
+![The new warships](docs/screenshots/ships-built.png)
+
+To run it, use Node 24 and npm 12.1.0, then:
+
+```
+npm run inst       # install dependencies (don't use npm install)
+npm run dev        # game on http://localhost:9000
+npm test
+```
+
+The rest of this page is OpenFront's own README.
+
+---
+
 [OpenFront.io](https://openfront.io/) is an online real-time strategy game focused on territorial control and alliance building. Players compete to expand their territory, build structures, and form strategic alliances in various maps based on real-world geography.
 
 This is a fork/rewrite of WarFront.io. Credit to https://github.com/WarFrontIO.
