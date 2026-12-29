@@ -256,7 +256,8 @@ export function getPublicDir(resourcesDir: string): string {
 }
 
 export function getProprietaryDir(rootDir: string = process.cwd()): string {
-  return path.join(rootDir, "proprietary");
+  // A copy published outside OpenFront must ship its own artwork instead.
+  return path.resolve(rootDir, process.env.PROPRIETARY_DIR ?? "proprietary");
 }
 
 // Scans directories with synchronous fs.existsSync — assumes a small number of sourceDirs.

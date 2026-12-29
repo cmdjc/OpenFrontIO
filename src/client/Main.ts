@@ -87,24 +87,25 @@ import {
   loadGameClient,
   prefetchGameClient,
 } from "./GameClientLoader";
-import "./FeaturedStream";
 import {
   GameModeSelector,
   joinIsGateable,
   reportMultiplayerRefusal,
   shouldBlockJoin,
 } from "./GameModeSelector";
+import "./FeaturedStream";
 import { gamePortal } from "./GamePortal";
 import { GameStartingModal } from "./GameStartingModal";
 import { reportStalePages } from "./GraphicsCrashMarker";
 import { syncHashedEmail } from "./HashedEmail";
 import type { HelpModal } from "./HelpModal";
 import type { HostLobbyModal as HostPrivateLobbyModal } from "./HostLobbyModal";
-import "./HomepagePromos";
 import { applyHudOpacity } from "./HudOpacity";
+import "./HomepagePromos";
 import { applyHudScale } from "./HudScale";
 import { showInGameAlert, showInGameConfirm } from "./InGameModal";
 import type { JoinLobbyModal } from "./JoinLobbyModal";
+import { isStandaloneCopy } from "./StandaloneCopy";
 import {
   analyticsSession,
   startAnalyticsSession,
@@ -969,7 +970,10 @@ class Client {
       const isAdFree =
         userMeResponse !== false && userMeResponse.player?.adfree === true;
       window.adsEnabled =
-        !isAdFree && !gamePortal.isOnGamePortal() && !isDesktopShell();
+        !isAdFree &&
+        !gamePortal.isOnGamePortal() &&
+        !isDesktopShell() &&
+        !isStandaloneCopy();
       syncHashedEmail(userMeResponse, window.adsEnabled).catch((e) =>
         console.warn("Hashed email sync failed", e),
       );

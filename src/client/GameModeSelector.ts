@@ -49,6 +49,7 @@ import {
   type BackendReachabilityDetail,
 } from "./ServerList";
 import type { SinglePlayerModal } from "./SinglePlayerModal";
+import { isStandaloneCopy } from "./StandaloneCopy";
 import { lastUserMeResponse } from "./UserMeBroadcast";
 import { UsernameInput } from "./UsernameInput";
 import {
@@ -419,6 +420,8 @@ export class GameModeSelector extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
+    // No lobbies to feed or host there.
+    if (isStandaloneCopy()) return;
     this.defaultLobbyTime = ClientEnv.gameCreationRate() / 1000;
     // play-page renders this after Main may already have broadcast.
     const last = lastUserMeResponse();
@@ -665,7 +668,29 @@ export class GameModeSelector extends LitElement {
     this.requestUpdate();
   }
 
+  private renderStandalone() {
+    return html`<div class="flex gap-4 h-14 w-full px-4 pb-4 sm:px-0">
+      <div class="flex-[2]">
+        ${this.renderSmallActionCard(
+          "solo",
+          translateText("main.solo"),
+          this.openSinglePlayerModal,
+          PRIMARY_ACTION,
+        )}
+      </div>
+      <div class="flex-1">
+        ${this.renderSmallActionCard(
+          "tutorial",
+          translateText("main.tutorial"),
+          this.startTutorial,
+          TUTORIAL_ACTION,
+        )}
+      </div>
+    </div>`;
+  }
+
   render() {
+    if (isStandaloneCopy()) return this.renderStandalone();
     const ffa = this.lobbies?.games?.["ffa"]?.[0];
     const teams = this.lobbies?.games?.["team"]?.[0];
     const special = this.lobbies?.games?.["special"]?.[0];
