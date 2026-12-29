@@ -14,6 +14,10 @@ An unofficial fork of [OpenFrontIO](https://github.com/openfrontio/OpenFrontIO) 
 - **Land Artillery**: buy a shot and drop it anywhere in range. It arcs over like a nuke, flattens buildings, kills troops and strips land, and SAMs can't stop it.
 - **Coastal Defence Battery**: sits by the water and fires on enemy transports and warships.
 
+**[▶ Play Expanded Naval Forces and Land Defence in your browser](https://cmdjc.github.io/OpenFrontIO/)**
+
+Single player only, on a desktop browser. The hosted copy has its own name and artwork and no ads or accounts. Its source is on the [`pages/play`](https://github.com/cmdjc/OpenFrontIO/tree/pages/play) branch, built with `npm run build-pages`.
+
 Nations don't build the two land defences yet, and the tutorial doesn't cover them. Design notes are in [docs/specs](docs/specs).
 
 ![Aiming a Land Artillery strike](docs/screenshots/land-aiming.png)
